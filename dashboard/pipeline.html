@@ -1,0 +1,124 @@
+<section id="hs-pipeline" aria-labelledby="pipeline-title">
+  <div class="pl-intro">
+    <div>
+      <p class="hs-kicker"><span class="hs-statusdot" aria-hidden="true"></span>Recorded all-ports run · January 1, 2024</p>
+      <h2 id="pipeline-title">From signals to port visits</h2>
+      <p class="pl-deck">Vessels broadcast their positions through the Automatic Identification System (AIS).
+        Follow one day of U.S. traffic through Spark and into the visit database.</p>
+    </div>
+    <div class="pl-intro-actions">$query_shortcut<a class="$map_action_class" href="#map">Trace a vessel <span aria-hidden="true">↗</span></a></div>
+  </div>
+
+  <dl class="pl-metrics" aria-label="Recorded processing totals">
+    <div><dt>Normalized AIS positions</dt><dd>$positions</dd></div>
+    <div><dt>Vessels observed</dt><dd>$vessels</dd></div>
+    <div><dt>Streaming microbatches</dt><dd>$batches</dd></div>
+    <div><dt>Batch visits across $ports ports</dt><dd>$visits</dd></div>
+  </dl>
+
+  <div class="pl-workbench">
+    <section class="pl-flow" aria-labelledby="flow-title">
+      <div class="pl-heading"><h3 id="flow-title">Processing paths</h3><span>Select a stage</span></div>
+      <div class="pl-diagram" role="group" aria-label="Inspect the input, parallel Spark jobs and serving layer">
+        <button type="button" class="pl-node pl-input" data-stage="input" aria-pressed="false" aria-controls="stage-input">
+          <small>Input</small><strong>AIS positions</strong>
+        </button>
+        <i class="pl-wire pl-split" aria-hidden="true"></i>
+        <button type="button" class="pl-node pl-batch" data-stage="batch" aria-pressed="true" aria-controls="stage-batch">
+          <small>Apache Spark</small><strong>Batch job</strong>
+        </button>
+        <button type="button" class="pl-node pl-stream" data-stage="stream" aria-pressed="false" aria-controls="stage-stream">
+          <small>Spark Structured Streaming</small><strong>Stream job</strong>
+        </button>
+        <i class="pl-wire pl-join" aria-hidden="true"></i>
+        <button type="button" class="pl-node pl-serving" data-stage="serving" aria-pressed="false" aria-controls="stage-serving">
+          <small>Serving</small><strong>MongoDB</strong>
+        </button>
+      </div>
+      <p class="pl-flow-caption">Both jobs read the same day. The stream updates visits as reports arrive. The batch job reconstructs visits from the full day.</p>
+    </section>
+
+    <div class="pl-detail" aria-live="polite" aria-atomic="true">
+      <section id="stage-input" hidden>
+        <p class="hs-kicker">Ingestion · NOAA / USACE</p><h3>Assign positions to ports</h3>
+        <p>The preparation step checks vessel reports and matches coordinates to port boundaries. Spark reads the normalized positions from Parquet files.</p>
+        <dl class="hs-details">
+          <div><dt>Source rows</dt><dd>$raw_rows</dd></div>
+          <div><dt>Usable port boundaries</dt><dd>$polygons</dd></div>
+          <div><dt>Normalized positions</dt><dd>$positions</dd></div>
+        </dl>
+        <p class="pl-fine">The project also supports HDFS storage. This recorded run used local files.</p>
+      </section>
+      <section id="stage-batch">
+        <p class="hs-kicker">Batch · Spark $spark_version</p><h3>Reconstruct a visit</h3>
+        <p>Spark sends every report for a vessel to the same partition. It sorts the reports by time and applies the port visit rule in order.</p>
+        <dl class="hs-details">
+          <div><dt>Partitions by vessel ID</dt><dd>$partitions</dd></div>
+          <div><dt>Batch runtime</dt><dd>$batch_seconds s</dd></div>
+          <div><dt>Execution mode</dt><dd>$master</dd></div>
+        </dl>
+        <p class="pl-fine">This run used four processing threads on one machine.</p>
+      </section>
+      <section id="stage-stream" hidden>
+        <p class="hs-kicker">Stream · Spark Structured Streaming</p><h3>Update visits as reports arrive</h3>
+        <p>The stream keeps recent reports for each vessel. Its watermark sets the event-time cutoff for releasing buffered reports.</p>
+        <dl class="hs-details">
+          <div><dt>Updates emitted</dt><dd>$updates</dd></div>
+          <div><dt>Provisional visits at cutoff</dt><dd>$provisional</dd></div>
+          <div><dt>Final watermark</dt><dd>$cutoff UTC</dd></div>
+          <div><dt>Final state for $state_rows vessels</dt><dd>$state_mb MB</dd></div>
+        </dl>
+        <p class="pl-fine">This replay used $files half-hour files. The engine also accepts Kafka messages.</p>
+      </section>
+      <section id="stage-serving" hidden>
+        <p class="hs-kicker">Serving · MongoDB</p><h3>Publish the daily result</h3>
+        <p>MongoDB exposes a complete batch through one active version. The daily batch found $batch_only visits that started after the stream cutoff.</p>
+        <dl class="hs-details">
+          <div><dt>Reconciled visits</dt><dd>$reconciled</dd></div>
+          <div><dt>Candidate visits</dt><dd>$candidates</dd></div>
+          <div><dt>Stream batches reused on retry</dt><dd>$retry / $batches</dd></div>
+        </dl>
+        <p class="pl-fine">$publication</p><p class="pl-detail-link">$output_link</p>
+      </section>
+    </div>
+  </div>
+
+  <section id="spark-query" class="pl-query" aria-labelledby="query-title" data-published="$query_published" $query_hidden>
+    <div class="pl-study-copy">
+      <p class="hs-kicker">Spark SQL · On demand</p><h3 id="query-title">Which ports saw the most visits?</h3>
+      <p>Query $query_rows visit records. Spark groups them by port, counts distinct vessels and returns the five ports with the most visits.</p>
+      <p class="pl-fine">$query_scope · <code>$query_run</code></p>
+      <form class="pl-query-form">
+        <label for="query-status">Visit status</label><div>
+        <select id="query-status"><option value="all">All visits</option><option value="reconciled">Reconciled</option><option value="candidate">Candidate</option></select>
+        <button type="submit">Run Spark query</button></div>
+      </form>
+    </div>
+    <div class="pl-query-output">
+      <details class="pl-sql" open><summary>Equivalent SQL</summary><pre><code>SELECT port_id, COUNT(*) AS visits,
+       COUNT(DISTINCT mmsi) AS vessels
+FROM visits<span class="pl-sql-filter"></span>
+GROUP BY port_id
+ORDER BY visits DESC, port_id
+LIMIT 5</code></pre></details>
+      <p class="pl-query-message" role="status">Run the query to see the ranking and execution time.</p>
+      <table hidden><caption class="hs-sr">Top ports in the last Spark query</caption><thead><tr><th>Port</th><th>Visits</th><th>Vessels</th></tr></thead><tbody></tbody></table>
+      <p class="pl-query-meta pl-fine"></p>
+    </div>
+  </section>
+  <section class="pl-study" aria-labelledby="lateness-title">
+    <div class="pl-study-copy">
+      <p class="hs-kicker">Recorded experiment · Two California ports</p><h3 id="lateness-title">What if reports arrive late?</h3>
+      <p>A separate replay of $messages messages delayed $delayed of them by $delay minutes. Compare the four time limits that the team tested.</p>
+      <fieldset class="pl-choices"><legend>Allowed lateness</legend>$choices</fieldset>
+    </div>
+    <div class="pl-readout" aria-live="polite" aria-atomic="true">
+      <div class="pl-meter"><div><span>Messages dropped</span><strong data-measure="dropped">$dropped</strong></div>
+        <meter aria-label="Messages dropped out of the delayed messages" min="0" max="$max_dropped" value="$initial_dropped" data-meter="dropped"></meter></div>
+      <div class="pl-meter"><div><span>Peak buffered positions</span><strong data-measure="peak_buffered">$buffered</strong></div>
+        <meter aria-label="Peak buffered positions relative to the largest tested setting" min="0" max="$max_buffered" value="$initial_buffered" data-meter="peak_buffered"></meter></div>
+      <p class="pl-conclusion"><span data-measure="different_visits">$different</span> of <span data-measure="expected_visits">$expected</span> visits differed from the batch result at this cutoff.</p>
+    </div>
+  </section>
+  <div class="pl-evidence"><span>Run <code>$run_id</code></span><a href="/api/pipeline">View run evidence (JSON) ↗</a></div>
+</section>

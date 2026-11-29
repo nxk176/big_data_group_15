@@ -1,0 +1,1341 @@
+{
+  "date": "2024-01-01",
+  "run_id": "all-ports-2024-01-01",
+  "visits_sha256": "f6d1a4c0379e910e2b23d99a38523496b7066be21f314de25987633cad37ff73",
+  "ports": [
+    {
+      "id": "1911",
+      "name": "Port Everglades, FL",
+      "reconciled": 784,
+      "candidate": 370
+    },
+    {
+      "id": "4722",
+      "name": "Seattle, WA",
+      "reconciled": 959,
+      "candidate": 85
+    },
+    {
+      "id": "1992",
+      "name": "PortMiami, FL",
+      "reconciled": 685,
+      "candidate": 134
+    },
+    {
+      "id": "1910",
+      "name": "Greater Lafourche Port Commission, LA",
+      "reconciled": 536,
+      "candidate": 144
+    },
+    {
+      "id": "2031",
+      "name": "Houston Authority of Harris County, TX",
+      "reconciled": 561,
+      "candidate": 68
+    },
+    {
+      "id": "4102",
+      "name": "San Diego Unified Port District, CA",
+      "reconciled": 518,
+      "candidate": 102
+    },
+    {
+      "id": "4719",
+      "name": "Tacoma, WA",
+      "reconciled": 522,
+      "candidate": 87
+    },
+    {
+      "id": "398",
+      "name": "Port Authority of New York and New Jersey, NY & NJ",
+      "reconciled": 438,
+      "candidate": 21
+    },
+    {
+      "id": "2255",
+      "name": "Plaquemines Port, Harbor and Terminal District, LA",
+      "reconciled": 368,
+      "candidate": 52
+    },
+    {
+      "id": "2252",
+      "name": "Greater Baton Rouge, LA",
+      "reconciled": 385,
+      "candidate": 32
+    },
+    {
+      "id": "4730",
+      "name": "Anacortes, WA",
+      "reconciled": 344,
+      "candidate": 47
+    },
+    {
+      "id": "2251",
+      "name": "New Orleans, LA",
+      "reconciled": 355,
+      "candidate": 23
+    },
+    {
+      "id": "2253",
+      "name": "South Louisiana, LA",
+      "reconciled": 346,
+      "candidate": 24
+    },
+    {
+      "id": "2398",
+      "name": "Orange County Navigation and Port District, TX",
+      "reconciled": 280,
+      "candidate": 70
+    },
+    {
+      "id": "550",
+      "name": "South Jersey Port Corporation, NJ",
+      "reconciled": 266,
+      "candidate": 83
+    },
+    {
+      "id": "775",
+      "name": "Charleston, SC",
+      "reconciled": 213,
+      "candidate": 94
+    },
+    {
+      "id": "2417",
+      "name": "Galveston, TX",
+      "reconciled": 291,
+      "candidate": 15
+    },
+    {
+      "id": "4335",
+      "name": "San Francisco Port Commission, CA",
+      "reconciled": 264,
+      "candidate": 25
+    },
+    {
+      "id": "2393",
+      "name": "Beaumont, TX",
+      "reconciled": 196,
+      "candidate": 61
+    },
+    {
+      "id": "2142",
+      "name": "Virgin Islands Port Authority - St. Johns, VI",
+      "reconciled": 153,
+      "candidate": 94
+    },
+    {
+      "id": "4120",
+      "name": "Los Angeles, CA",
+      "reconciled": 181,
+      "candidate": 50
+    },
+    {
+      "id": "4646",
+      "name": "Portland, OR",
+      "reconciled": 195,
+      "candidate": 32
+    },
+    {
+      "id": "2087",
+      "name": "Morgan City Harbor and Terminal District, LA",
+      "reconciled": 203,
+      "candidate": 17
+    },
+    {
+      "id": "2224",
+      "name": "Terrebonne Parish Port Commission, LA",
+      "reconciled": 169,
+      "candidate": 44
+    },
+    {
+      "id": "2436",
+      "name": "Corpus Christi, TX",
+      "reconciled": 201,
+      "candidate": 11
+    },
+    {
+      "id": "5700",
+      "name": "Virginia, VA",
+      "reconciled": 196,
+      "candidate": 12
+    },
+    {
+      "id": "4727",
+      "name": "Everett, WA",
+      "reconciled": 158,
+      "candidate": 48
+    },
+    {
+      "id": "1983",
+      "name": "Palm Beach District, FL",
+      "reconciled": 85,
+      "candidate": 118
+    },
+    {
+      "id": "552",
+      "name": "Philadelphia Regional Port Authority, PA",
+      "reconciled": 168,
+      "candidate": 25
+    },
+    {
+      "id": "2428",
+      "name": "Texas City, TX",
+      "reconciled": 179,
+      "candidate": 10
+    },
+    {
+      "id": "1989",
+      "name": "Virgin Islands Port Authority - St. Thomas, VI",
+      "reconciled": 134,
+      "candidate": 52
+    },
+    {
+      "id": "2021",
+      "name": "Tampa Port Authority, FL",
+      "reconciled": 154,
+      "candidate": 27
+    },
+    {
+      "id": "2416",
+      "name": "Port Arthur, TX",
+      "reconciled": 170,
+      "candidate": 11
+    },
+    {
+      "id": "4351",
+      "name": "Richmond, CA",
+      "reconciled": 152,
+      "candidate": 20
+    },
+    {
+      "id": "2017",
+      "name": "Jacksonville, FL",
+      "reconciled": 144,
+      "candidate": 27
+    },
+    {
+      "id": "4711",
+      "name": "Jefferson County Port District, WA",
+      "reconciled": 119,
+      "candidate": 51
+    },
+    {
+      "id": "2270",
+      "name": "Natchez-Adams County, MS",
+      "reconciled": 136,
+      "candidate": 28
+    },
+    {
+      "id": "2397",
+      "name": "Sabine Pass Port Authority, TX",
+      "reconciled": 154,
+      "candidate": 10
+    },
+    {
+      "id": "2248",
+      "name": "Lake Charles Harbor and Terminal District, LA",
+      "reconciled": 152,
+      "candidate": 8
+    },
+    {
+      "id": "2437",
+      "name": "Manatee County Port Authority, FL",
+      "reconciled": 143,
+      "candidate": 11
+    },
+    {
+      "id": "98",
+      "name": "New Bedford Port Authority, MA",
+      "reconciled": 96,
+      "candidate": 57
+    },
+    {
+      "id": "2160",
+      "name": "Canaveral Port District, FL",
+      "reconciled": 129,
+      "candidate": 20
+    },
+    {
+      "id": "2309",
+      "name": "America's Central Port District, IL",
+      "reconciled": 92,
+      "candidate": 55
+    },
+    {
+      "id": "2294",
+      "name": "Memphis and Shelby County, TN",
+      "reconciled": 128,
+      "candidate": 18
+    },
+    {
+      "id": "4629",
+      "name": "Columbia County, OR",
+      "reconciled": 134,
+      "candidate": 12
+    },
+    {
+      "id": "4133",
+      "name": "Santa Barbara, CA",
+      "reconciled": 84,
+      "candidate": 61
+    },
+    {
+      "id": "4153",
+      "name": "Ventura, CA",
+      "reconciled": 92,
+      "candidate": 50
+    },
+    {
+      "id": "4110",
+      "name": "Long Beach, CA",
+      "reconciled": 91,
+      "candidate": 49
+    },
+    {
+      "id": "2307",
+      "name": "Kaskaskia Regional Port District, IL",
+      "reconciled": 104,
+      "candidate": 35
+    },
+    {
+      "id": "2319",
+      "name": "Southwest Regional Port District, IL",
+      "reconciled": 79,
+      "candidate": 48
+    },
+    {
+      "id": "4636",
+      "name": "Vancouver USA, WA",
+      "reconciled": 99,
+      "candidate": 28
+    },
+    {
+      "id": "2358",
+      "name": "Pittsburgh Commission, PA",
+      "reconciled": 87,
+      "candidate": 32
+    },
+    {
+      "id": "2341",
+      "name": "St. Louis City Port Authority, MO",
+      "reconciled": 88,
+      "candidate": 28
+    },
+    {
+      "id": "4421",
+      "name": "Honolulu, O'ahu, HI",
+      "reconciled": 110,
+      "candidate": 4
+    },
+    {
+      "id": "4736",
+      "name": "Bellingham, WA",
+      "reconciled": 106,
+      "candidate": 7
+    },
+    {
+      "id": "700",
+      "name": "Baltimore, MD",
+      "reconciled": 97,
+      "candidate": 14
+    },
+    {
+      "id": "4610",
+      "name": "Clatsop County Port District, OR",
+      "reconciled": 104,
+      "candidate": 6
+    },
+    {
+      "id": "2030",
+      "name": "Iberia District, LA",
+      "reconciled": 105,
+      "candidate": 4
+    },
+    {
+      "id": "4713",
+      "name": "Olympia, WA",
+      "reconciled": 84,
+      "candidate": 23
+    },
+    {
+      "id": "4344",
+      "name": "Oakland, CA",
+      "reconciled": 74,
+      "candidate": 32
+    },
+    {
+      "id": "1986",
+      "name": "Fort Pierce, FL",
+      "reconciled": 58,
+      "candidate": 47
+    },
+    {
+      "id": "2383",
+      "name": "West St. Mary Parish Port, Harbor and Terminal District, LA",
+      "reconciled": 95,
+      "candidate": 7
+    },
+    {
+      "id": "2443",
+      "name": "Virgin Islands Port Authority - St. Croix, VI",
+      "reconciled": 62,
+      "candidate": 39
+    },
+    {
+      "id": "2408",
+      "name": "Port Freeport, TX",
+      "reconciled": 94,
+      "candidate": 6
+    },
+    {
+      "id": "2412",
+      "name": "Aransas County Navigation District No. 1, TX",
+      "reconciled": 74,
+      "candidate": 23
+    },
+    {
+      "id": "539",
+      "name": "Southold, NY",
+      "reconciled": 92,
+      "candidate": 5
+    },
+    {
+      "id": "2365",
+      "name": "Helena-West Helena -Phillips County Port Authority, AR",
+      "reconciled": 57,
+      "candidate": 36
+    },
+    {
+      "id": "4707",
+      "name": "Clallam County Port District, WA",
+      "reconciled": 79,
+      "candidate": 11
+    },
+    {
+      "id": "7711",
+      "name": "Joliet Regional Port District, IL",
+      "reconciled": 35,
+      "candidate": 49
+    },
+    {
+      "id": "3749",
+      "name": "Illinois International Port District, IL",
+      "reconciled": 70,
+      "candidate": 13
+    },
+    {
+      "id": "2429",
+      "name": "Matagorda County Navigation District 1, TX",
+      "reconciled": 60,
+      "candidate": 22
+    },
+    {
+      "id": "2440",
+      "name": "Gulfport, MS",
+      "reconciled": 33,
+      "candidate": 47
+    },
+    {
+      "id": "4151",
+      "name": "Oxnard Harbor District, CA",
+      "reconciled": 45,
+      "candidate": 34
+    },
+    {
+      "id": "4622",
+      "name": "Longview, WA",
+      "reconciled": 46,
+      "candidate": 31
+    },
+    {
+      "id": "1988",
+      "name": "Key West, FL",
+      "reconciled": 60,
+      "candidate": 16
+    },
+    {
+      "id": "2351",
+      "name": "New Bourbon Port Authority, MO",
+      "reconciled": 55,
+      "candidate": 15
+    },
+    {
+      "id": "1995",
+      "name": "Pascagoula, MS",
+      "reconciled": 68,
+      "candidate": 1
+    },
+    {
+      "id": "2258",
+      "name": "Punta Gorda, FL",
+      "reconciled": 47,
+      "candidate": 22
+    },
+    {
+      "id": "783",
+      "name": "Brunswick, GA",
+      "reconciled": 58,
+      "candidate": 11
+    },
+    {
+      "id": "2032",
+      "name": "Mobile, AL",
+      "reconciled": 63,
+      "candidate": 5
+    },
+    {
+      "id": "3817",
+      "name": "Sault Ste Marie, MI",
+      "reconciled": 58,
+      "candidate": 8
+    },
+    {
+      "id": "2344",
+      "name": "Jefferson County Port Authority, MO",
+      "reconciled": 62,
+      "candidate": 3
+    },
+    {
+      "id": "4626",
+      "name": "Kalama, WA",
+      "reconciled": 28,
+      "candidate": 34
+    },
+    {
+      "id": "90",
+      "name": "Boston, MA",
+      "reconciled": 59,
+      "candidate": 2
+    },
+    {
+      "id": "99",
+      "name": "Portland, ME",
+      "reconciled": 55,
+      "candidate": 6
+    },
+    {
+      "id": "2502",
+      "name": "St. Petersburg, FL",
+      "reconciled": 54,
+      "candidate": 6
+    },
+    {
+      "id": "776",
+      "name": "Savannah, GA",
+      "reconciled": 57,
+      "candidate": 3
+    },
+    {
+      "id": "2441",
+      "name": "Panama City Port Authority, FL",
+      "reconciled": 46,
+      "candidate": 13
+    },
+    {
+      "id": "1987",
+      "name": "Dauphin Island, AL",
+      "reconciled": 53,
+      "candidate": 5
+    },
+    {
+      "id": "4709",
+      "name": "Grays Harbor Port District, WA",
+      "reconciled": 38,
+      "candidate": 19
+    },
+    {
+      "id": "2342",
+      "name": "St. Louis County Port Authority, MO",
+      "reconciled": 49,
+      "candidate": 6
+    },
+    {
+      "id": "273",
+      "name": "New London, CT",
+      "reconciled": 36,
+      "candidate": 17
+    },
+    {
+      "id": "2139",
+      "name": "Fajardo, PR",
+      "reconciled": 39,
+      "candidate": 12
+    },
+    {
+      "id": "3321",
+      "name": "Detroit/Wayne County Port Authority, MI",
+      "reconciled": 48,
+      "candidate": 3
+    },
+    {
+      "id": "786",
+      "name": "Ocean Highway and Port Authority, FL",
+      "reconciled": 48,
+      "candidate": 3
+    },
+    {
+      "id": "1913",
+      "name": "San Juan, PR",
+      "reconciled": 49,
+      "candidate": 1
+    },
+    {
+      "id": "2430",
+      "name": "Bay City Authority of Matagorda County, TX",
+      "reconciled": 35,
+      "candidate": 12
+    },
+    {
+      "id": "2427",
+      "name": "Calhoun Port Authority, TX",
+      "reconciled": 42,
+      "candidate": 4
+    },
+    {
+      "id": "95",
+      "name": "Falmouth, MA",
+      "reconciled": 29,
+      "candidate": 17
+    },
+    {
+      "id": "2422",
+      "name": "Port Isabel-San Benito Navigation District of Cameron County Texas, TX",
+      "reconciled": 34,
+      "candidate": 10
+    },
+    {
+      "id": "759",
+      "name": "Morehead City, NC",
+      "reconciled": 30,
+      "candidate": 14
+    },
+    {
+      "id": "766",
+      "name": "Wilmington, NC",
+      "reconciled": 36,
+      "candidate": 7
+    },
+    {
+      "id": "1991",
+      "name": "Pensacola, FL",
+      "reconciled": 29,
+      "candidate": 9
+    },
+    {
+      "id": "2420",
+      "name": "Brownsville Navigation District of Cameron County, TX",
+      "reconciled": 21,
+      "candidate": 17
+    },
+    {
+      "id": "91",
+      "name": "Gloucester, MA",
+      "reconciled": 21,
+      "candidate": 15
+    },
+    {
+      "id": "4343",
+      "name": "Berkeley, CA",
+      "reconciled": 26,
+      "candidate": 9
+    },
+    {
+      "id": "1990",
+      "name": "Biloxi Port Division, MS",
+      "reconciled": 33,
+      "candidate": 1
+    },
+    {
+      "id": "1982",
+      "name": "Ceiba, PR",
+      "reconciled": 33,
+      "candidate": 0
+    },
+    {
+      "id": "3807",
+      "name": "DeTour, MI",
+      "reconciled": 33,
+      "candidate": 0
+    },
+    {
+      "id": "4340",
+      "name": "Redwood City, CA",
+      "reconciled": 25,
+      "candidate": 6
+    },
+    {
+      "id": "763",
+      "name": "Beaufort, NC",
+      "reconciled": 28,
+      "candidate": 3
+    },
+    {
+      "id": "231",
+      "name": "Stamford, CT",
+      "reconciled": 15,
+      "candidate": 13
+    },
+    {
+      "id": "4137",
+      "name": "Morro Bay, CA",
+      "reconciled": 16,
+      "candidate": 12
+    },
+    {
+      "id": "555",
+      "name": "Wilmington, DE",
+      "reconciled": 28,
+      "candidate": 0
+    },
+    {
+      "id": "2343",
+      "name": "St. Charles County Port Authority, MO",
+      "reconciled": 10,
+      "candidate": 17
+    },
+    {
+      "id": "203",
+      "name": "Providence, RI",
+      "reconciled": 9,
+      "candidate": 16
+    },
+    {
+      "id": "2257",
+      "name": "Port Bienville, MS",
+      "reconciled": 21,
+      "candidate": 4
+    },
+    {
+      "id": "93",
+      "name": "Nantucket, MA",
+      "reconciled": 23,
+      "candidate": 2
+    },
+    {
+      "id": "94",
+      "name": "Vineyard Haven, MA",
+      "reconciled": 23,
+      "candidate": 1
+    },
+    {
+      "id": "717",
+      "name": "Washington, DC",
+      "reconciled": 19,
+      "candidate": 4
+    },
+    {
+      "id": "272",
+      "name": "Bridgeport, CT",
+      "reconciled": 20,
+      "candidate": 1
+    },
+    {
+      "id": "3204",
+      "name": "Toledo-Lucas County Port Authority, OH",
+      "reconciled": 20,
+      "candidate": 0
+    },
+    {
+      "id": "3217",
+      "name": "Cleveland-Cuyahoga County, OH",
+      "reconciled": 18,
+      "candidate": 2
+    },
+    {
+      "id": "522",
+      "name": "Port Jefferson Harbor Complex Waterway, NY",
+      "reconciled": 19,
+      "candidate": 1
+    },
+    {
+      "id": "4659",
+      "name": "Oregon International Coos Bay, OR",
+      "reconciled": 19,
+      "candidate": 0
+    },
+    {
+      "id": "498",
+      "name": "Norwalk, CT",
+      "reconciled": 7,
+      "candidate": 12
+    },
+    {
+      "id": "3198",
+      "name": "Monroe, MI",
+      "reconciled": 18,
+      "candidate": 0
+    },
+    {
+      "id": "3924",
+      "name": "Duluth-Superior, MN and WI",
+      "reconciled": 17,
+      "candidate": 0
+    },
+    {
+      "id": "3516",
+      "name": "Port Huron, MI",
+      "reconciled": 16,
+      "candidate": 0
+    },
+    {
+      "id": "4458",
+      "name": "Kalaeloa Barbers Point, O'ahu, HI",
+      "reconciled": 12,
+      "candidate": 3
+    },
+    {
+      "id": "1323",
+      "name": "Bourne, MA",
+      "reconciled": 13,
+      "candidate": 1
+    },
+    {
+      "id": "2313",
+      "name": "Illinois Valley Regional Port District, IL",
+      "reconciled": 7,
+      "candidate": 7
+    },
+    {
+      "id": "3500",
+      "name": "Marine City, MI",
+      "reconciled": 14,
+      "candidate": 0
+    },
+    {
+      "id": "3509",
+      "name": "St. Clair, MI",
+      "reconciled": 13,
+      "candidate": 1
+    },
+    {
+      "id": "3512",
+      "name": "Marysville, MI",
+      "reconciled": 13,
+      "candidate": 1
+    },
+    {
+      "id": "2399",
+      "name": "Victoria, TX",
+      "reconciled": 7,
+      "candidate": 6
+    },
+    {
+      "id": "4135",
+      "name": "Redondo Beach, CA",
+      "reconciled": 8,
+      "candidate": 4
+    },
+    {
+      "id": "1506",
+      "name": "New Haven, CT",
+      "reconciled": 11,
+      "candidate": 0
+    },
+    {
+      "id": "2447",
+      "name": "Claiborne County, MS",
+      "reconciled": 5,
+      "candidate": 6
+    },
+    {
+      "id": "3743",
+      "name": "Northern Indiana Maritime District, IN",
+      "reconciled": 11,
+      "candidate": 0
+    },
+    {
+      "id": "4374",
+      "name": "Humboldt Bay Harbor, Recreation and Conservation District, CA",
+      "reconciled": 10,
+      "candidate": 0
+    },
+    {
+      "id": "541",
+      "name": "Kingston, NY",
+      "reconciled": 7,
+      "candidate": 3
+    },
+    {
+      "id": "115",
+      "name": "Belfast Harbor, ME",
+      "reconciled": 5,
+      "candidate": 4
+    },
+    {
+      "id": "1981",
+      "name": "Guayama, PR",
+      "reconciled": 8,
+      "candidate": 1
+    },
+    {
+      "id": "2402",
+      "name": "Harlingen Authority, TX",
+      "reconciled": 9,
+      "candidate": 0
+    },
+    {
+      "id": "2438",
+      "name": "Vicksburg, MS",
+      "reconciled": 2,
+      "candidate": 7
+    },
+    {
+      "id": "4412",
+      "name": "Kailua-Kona, Hawai'i, HI",
+      "reconciled": 4,
+      "candidate": 5
+    },
+    {
+      "id": "505",
+      "name": "Albany Port District, NY",
+      "reconciled": 9,
+      "candidate": 0
+    },
+    {
+      "id": "92",
+      "name": "Stonington, ME",
+      "reconciled": 8,
+      "candidate": 1
+    },
+    {
+      "id": "2227",
+      "name": "Central Louisiana Regional Port, LA",
+      "reconciled": 7,
+      "candidate": 1
+    },
+    {
+      "id": "3637",
+      "name": "Mackinac Island, MI",
+      "reconciled": 8,
+      "candidate": 0
+    },
+    {
+      "id": "4270",
+      "name": "Stockton Port District, CA",
+      "reconciled": 7,
+      "candidate": 1
+    },
+    {
+      "id": "720",
+      "name": "Alexandria, VA",
+      "reconciled": 4,
+      "candidate": 4
+    },
+    {
+      "id": "1980",
+      "name": "Guayanilla, PR",
+      "reconciled": 7,
+      "candidate": 0
+    },
+    {
+      "id": "2259",
+      "name": "Rosedale, MS",
+      "reconciled": 1,
+      "candidate": 6
+    },
+    {
+      "id": "3221",
+      "name": "Erie, PA",
+      "reconciled": 7,
+      "candidate": 0
+    },
+    {
+      "id": "3867",
+      "name": "Bayfield, WI",
+      "reconciled": 7,
+      "candidate": 0
+    },
+    {
+      "id": "738",
+      "name": "Hopewell, VA",
+      "reconciled": 7,
+      "candidate": 0
+    },
+    {
+      "id": "2228",
+      "name": "Yellow Bend Port Authority, AR",
+      "reconciled": 0,
+      "candidate": 6
+    },
+    {
+      "id": "7712",
+      "name": "Ottawa Port District, IL",
+      "reconciled": 1,
+      "candidate": 5
+    },
+    {
+      "id": "78",
+      "name": "Portsmouth, NH",
+      "reconciled": 6,
+      "candidate": 0
+    },
+    {
+      "id": "1912",
+      "name": "Guaynabo, PR",
+      "reconciled": 2,
+      "candidate": 3
+    },
+    {
+      "id": "2151",
+      "name": "Ponce Port Authority, PR",
+      "reconciled": 5,
+      "candidate": 0
+    },
+    {
+      "id": "2220",
+      "name": "Yabucoa, PR",
+      "reconciled": 4,
+      "candidate": 1
+    },
+    {
+      "id": "3007",
+      "name": "Ogdensburg Bridge and Port Authority, NY",
+      "reconciled": 5,
+      "candidate": 0
+    },
+    {
+      "id": "3700",
+      "name": "Muskegon, MI",
+      "reconciled": 5,
+      "candidate": 0
+    },
+    {
+      "id": "3756",
+      "name": "Port Milwaukee, WI",
+      "reconciled": 4,
+      "candidate": 1
+    },
+    {
+      "id": "3926",
+      "name": "Two Harbors, MN",
+      "reconciled": 5,
+      "candidate": 0
+    },
+    {
+      "id": "4240",
+      "name": "Sacramento-Yolo Port District, CA",
+      "reconciled": 5,
+      "candidate": 0
+    },
+    {
+      "id": "4468",
+      "name": "Lahaina, Maui, HI",
+      "reconciled": 1,
+      "candidate": 4
+    },
+    {
+      "id": "77",
+      "name": "Searsport, ME",
+      "reconciled": 3,
+      "candidate": 2
+    },
+    {
+      "id": "7710",
+      "name": "Seneca Regional Port District, IL",
+      "reconciled": 1,
+      "candidate": 4
+    },
+    {
+      "id": "2263",
+      "name": "Pemiscot County Port Authority, MO",
+      "reconciled": 0,
+      "candidate": 4
+    },
+    {
+      "id": "3004",
+      "name": "Alexandria Bay, NY",
+      "reconciled": 0,
+      "candidate": 4
+    },
+    {
+      "id": "4450",
+      "name": "Pearl Harbor, O'ahu, HI",
+      "reconciled": 4,
+      "candidate": 0
+    },
+    {
+      "id": "542",
+      "name": "Peekskill, NY",
+      "reconciled": 0,
+      "candidate": 4
+    },
+    {
+      "id": "735",
+      "name": "Cape Charles, VA",
+      "reconciled": 0,
+      "candidate": 4
+    },
+    {
+      "id": "3227",
+      "name": "Conneaut, OH",
+      "reconciled": 3,
+      "candidate": 0
+    },
+    {
+      "id": "3778",
+      "name": "Green Bay, WI",
+      "reconciled": 3,
+      "candidate": 0
+    },
+    {
+      "id": "190",
+      "name": "Bristol, RI",
+      "reconciled": 1,
+      "candidate": 1
+    },
+    {
+      "id": "2265",
+      "name": "Madison Parish Port, Harbor, and Terminal District, LA",
+      "reconciled": 0,
+      "candidate": 2
+    },
+    {
+      "id": "2304",
+      "name": "Hickman-Fulton County Riverport Authority, KY",
+      "reconciled": 0,
+      "candidate": 2
+    },
+    {
+      "id": "3200",
+      "name": "Put-In-Bay Township Port Authority, OH",
+      "reconciled": 2,
+      "candidate": 0
+    },
+    {
+      "id": "3623",
+      "name": "St. Ignace, MI",
+      "reconciled": 1,
+      "candidate": 1
+    },
+    {
+      "id": "3629",
+      "name": "Cheboygan, MI",
+      "reconciled": 2,
+      "candidate": 0
+    },
+    {
+      "id": "3650",
+      "name": "Charlevoix, MI",
+      "reconciled": 0,
+      "candidate": 2
+    },
+    {
+      "id": "3733",
+      "name": "St. Joseph Harbor, MI",
+      "reconciled": 1,
+      "candidate": 1
+    },
+    {
+      "id": "3767",
+      "name": "Sturgeon Bay, WI",
+      "reconciled": 2,
+      "candidate": 0
+    },
+    {
+      "id": "4410",
+      "name": "Kahului, Maui, HI",
+      "reconciled": 2,
+      "candidate": 0
+    },
+    {
+      "id": "4431",
+      "name": "Nawiliwili, Kaua'i, HI",
+      "reconciled": 0,
+      "candidate": 2
+    },
+    {
+      "id": "1250",
+      "name": "Manns, NC",
+      "reconciled": 1,
+      "candidate": 0
+    },
+    {
+      "id": "2297",
+      "name": "Osceola, AR",
+      "reconciled": 0,
+      "candidate": 1
+    },
+    {
+      "id": "3002",
+      "name": "Clayton, NY",
+      "reconciled": 0,
+      "candidate": 1
+    },
+    {
+      "id": "3111",
+      "name": "Oswego, NY",
+      "reconciled": 1,
+      "candidate": 0
+    },
+    {
+      "id": "3213",
+      "name": "Sandusky, OH",
+      "reconciled": 1,
+      "candidate": 0
+    },
+    {
+      "id": "3219",
+      "name": "Ashtabula Port Authority, OH",
+      "reconciled": 1,
+      "candidate": 0
+    },
+    {
+      "id": "3235",
+      "name": "Lorain Port Authority, OH",
+      "reconciled": 1,
+      "candidate": 0
+    },
+    {
+      "id": "3726",
+      "name": "Grand Haven, MI",
+      "reconciled": 0,
+      "candidate": 1
+    },
+    {
+      "id": "3760",
+      "name": "Manitowoc Harbor Commission, WI",
+      "reconciled": 1,
+      "candidate": 0
+    },
+    {
+      "id": "3841",
+      "name": "Marquette, MI",
+      "reconciled": 1,
+      "candidate": 0
+    },
+    {
+      "id": "3928",
+      "name": "Silver Bay, MN",
+      "reconciled": 1,
+      "candidate": 0
+    },
+    {
+      "id": "544",
+      "name": "Newport, RI",
+      "reconciled": 0,
+      "candidate": 1
+    },
+    {
+      "id": "737",
+      "name": "Richmond, VA",
+      "reconciled": 1,
+      "candidate": 0
+    },
+    {
+      "id": "76",
+      "name": "Gouldsboro, ME",
+      "reconciled": 1,
+      "candidate": 0
+    }
+  ],
+  "replay": {
+    "observations": [
+      {
+        "assignment": "4120",
+        "assignment_flags": [
+          "boundary_topology_repaired"
+        ],
+        "event_time": "2024-01-01T02:35:34+00:00",
+        "latitude": 33.72021,
+        "logical_id": "ed07a8048f3dc49372d7420c8caebf8e7e9c3674bc54b707f774b02393f9e9cc",
+        "longitude": -118.27871,
+        "mmsi": "367721190",
+        "quality_flags": [],
+        "replay_id": null,
+        "sog": 0.0,
+        "source_file": "ais-2024-01-01.parquet",
+        "source_record_id": "816a38d19b17479a7ba50a0047b5b8861778960db3420aa903e7274b67e8c4fe",
+        "source_row": 676339
+      },
+      {
+        "assignment": "4120",
+        "assignment_flags": [
+          "boundary_topology_repaired"
+        ],
+        "event_time": "2024-01-01T02:53:34+00:00",
+        "latitude": 33.7202,
+        "logical_id": "72376d0c975968789aace0674014199b83daef6169a09e2ae6f70056fca75570",
+        "longitude": -118.27872,
+        "mmsi": "367721190",
+        "quality_flags": [],
+        "replay_id": null,
+        "sog": 0.0,
+        "source_file": "ais-2024-01-01.parquet",
+        "source_record_id": "5b2a766896383631aca48359d2c7f00ec6f8ff960556348c912af95aad24e3a0",
+        "source_row": 4949814
+      }
+    ]
+  },
+  "processing": {
+    "input": {
+      "source_rows": 7293408,
+      "vessels": 14857,
+      "port_polygons": 368
+    },
+    "batch": {
+      "input_rows": 7293107,
+      "elapsed_seconds": 60.93,
+      "master": "local[4]",
+      "partitions": 8,
+      "spark_version": "3.5.7"
+    },
+    "stream": {
+      "files": 48,
+      "batches": 49,
+      "lateness_minutes": 10,
+      "watermark": "2024-01-01T23:49:59.000Z",
+      "provisional_visits": 20375,
+      "state_rows": 11349,
+      "state_memory_bytes": 65028976,
+      "accepted": 7293107,
+      "updates": 323353,
+      "batch_only_after_watermark": 112
+    },
+    "publication": {
+      "applied_batches": 49,
+      "reused_on_retry": 49
+    },
+    "late_arrivals": {
+      "scope": "Los Angeles and Long Beach",
+      "replay_messages": 236213,
+      "delayed_messages": 4724,
+      "delay_minutes": 60,
+      "cases": [
+        {
+          "minutes": 5,
+          "dropped": 3945,
+          "expected_visits": 370,
+          "different_visits": 216,
+          "peak_buffered": 6267
+        },
+        {
+          "minutes": 10,
+          "dropped": 3199,
+          "expected_visits": 370,
+          "different_visits": 211,
+          "peak_buffered": 7172
+        },
+        {
+          "minutes": 30,
+          "dropped": 0,
+          "expected_visits": 362,
+          "different_visits": 0,
+          "peak_buffered": 10748
+        },
+        {
+          "minutes": 60,
+          "dropped": 0,
+          "expected_visits": 355,
+          "different_visits": 0,
+          "peak_buffered": 16179
+        }
+      ]
+    },
+    "sources": [
+      "data/engine/all-ports-2024-01-01/manifest.json",
+      "data/stream/all-ports-2024-01-01/report.json",
+      "docs/processing_engine.md",
+      "docs/serving_evidence.md"
+    ]
+  }
+}

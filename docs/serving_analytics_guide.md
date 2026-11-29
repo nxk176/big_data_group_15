@@ -64,10 +64,37 @@ Run the publication walkthrough with checks:
 PYTHONPATH=src python scripts/serving_import.py --memory demo
 ```
 
-Start the dashboard on synthetic fixtures (then open <http://127.0.0.1:8050/>):
+Start the dashboard with an empty in-memory database to show the historical demo.
 
 ```bash
-PYTHONPATH=src:. python scripts/serve_dashboard.py --memory --load-fixtures
+PYTHONPATH=src:. python scripts/serve_dashboard.py --memory
+```
+
+The pipeline opens on the January 1 all-ports run. It shows 7,293,107 normalized positions, eight Spark partitions, 49 streaming microbatches and 20,487 batch visits. The lateness control selects measured results from a separate two-port experiment. [Run evidence](http://127.0.0.1:8050/api/pipeline) · [Processing measurements](processing_engine.md)
+
+The harbor map replays two real AIS reports. The rule experiment runs the batch engine’s vessel tracker on those two observations for each request. The response includes the original source identifiers. [Harbor map](http://127.0.0.1:8050/#map) · [NOAA excerpt](../tests/fixtures/real_ais_excerpt.jsonl)
+The local map contains waterways, piers and channels from NOAA and roads and water areas from the U.S. Census Bureau. [NOAA harbor chart](https://encdirect.noaa.gov/arcgis/rest/services/encdirect/enc_harbour/MapServer) · [Census TIGERweb](https://tigerweb.geo.census.gov/tigerweb/)
+
+With no published batch, the atlas shows the archived per-port counts from the [1 January 2024 trial](serving_evidence.md#real-ais-trial-for-all-ports-on-1-january-2024).
+The archive records the SHA-256 digest of the source visit file. A published batch supplies its own port counts and data label.
+The [results table](http://127.0.0.1:8050/results) reads the current database. Select a port there to filter the summary, hourly chart and visits.
+
+To enable on-demand Spark queries, use Java 17 and the serving dependencies. Pass a completed artifact to the server. Spark ranks ports by visit count and returns distinct vessel counts. The query reads the selected visit file each time. The table reads the active MongoDB publication.
+
+If the all-ports artifact is available, use a local MongoDB server and an empty demo database for these commands.
+
+```bash
+PYTHONPATH=src python scripts/serving_import.py --mongo-uri mongodb://127.0.0.1:27017 \
+  --database harbortrace_demo import data/engine/all-ports-2024-01-01
+PYTHONPATH=src:. SPARK_LOCAL_IP=127.0.0.1 python scripts/serve_dashboard.py --mongo-uri mongodb://127.0.0.1:27017 \
+  --database harbortrace_demo --spark-artifact data/engine/all-ports-2024-01-01
+```
+
+To try the same query with the included synthetic batch, use an in-memory database.
+
+```bash
+PYTHONPATH=src:. SPARK_LOCAL_IP=127.0.0.1 python scripts/serve_dashboard.py \
+  --memory --load-fixtures --spark-artifact tests/fixtures/serving/generation_a
 ```
 
 Run the Spark analytics on synthetic visits:

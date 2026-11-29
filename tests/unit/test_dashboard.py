@@ -1,6 +1,7 @@
 """Dashboard behaviour through the WSGI interface (SYNTHETIC fixtures, mongomock)."""
 import io
 import json
+import re
 from pathlib import Path
 
 import mongomock
@@ -37,7 +38,7 @@ def published(db):
 
 def test_empty_state(db):
     app = make_app(db, token="")
-    status, headers, body = call(app)
+    status, headers, body = call(app, "/results")
     assert status == 200 and "No published results yet" in body
     assert "No provisional updates received" in body
     assert headers["X-Content-Type-Options"] == "nosniff"
@@ -46,7 +47,7 @@ def test_empty_state(db):
 
 
 def test_page_shows_uncertainty_provenance_and_synthetic_label(published):
-    status, _, body = call(make_app(published, token=""))
+    status, _, body = call(make_app(published, token=""), "/results")
     assert status == 200
     assert "SYNTHETIC fixture data" in body
     assert "Entry between (UTC)" in body and "unknown" in body  # censored bound displayed
@@ -98,7 +99,7 @@ def test_summary_counts_match_reader(published):
 def test_provisional_section_is_separate(published):
     steps = json.loads((FIXTURES / "provisional_updates.json").read_text())["steps"]
     serving.apply_update(published, steps[0]["update"])
-    _, _, body = call(make_app(published, token=""))
+    _, _, body = call(make_app(published, token=""), "/results")
     assert "Provisional:" in body and "may be revised or removed" in body
     _, _, body = call(make_app(published, token=""), "/api/provisional")
     assert json.loads(body)["total"] == 2
@@ -136,7 +137,7 @@ def test_one_request_uses_one_generation(published, monkeypatch):
         serving.publish(published, gen_b, owner="test")  # pointer switches here
         return result
     monkeypatch.setattr(app.reader, "summary", summary_then_switch)
-    _, _, body = call(app)
+    _, _, body = call(app, "/results")
     gen_a = json.loads((FIXTURES / "generation_a/manifest.json").read_text())
     assert f"{gen_a['visit_count']} visits." in body
 
@@ -180,7 +181,7 @@ def test_port_choices_are_pinned_to_page_generation(published, monkeypatch):
         return result
 
     monkeypatch.setattr(app.reader, "active_generation", generation_then_switch)
-    _, _, body = call(app)
+    _, _, body = call(app, "/results")
     assert "value='4110'" in body and "value='4120'" in body
     assert "new-port" not in body
 
@@ -205,5 +206,132 @@ def test_many_port_summary_is_not_limited_to_displayed_visits(db, tmp_path):
     summary = json.loads(call(app, "/api/summary")[2])
     assert sum(row["visits"] for row in summary["by_port_status"]) == 205
     assert len(summary["by_port_status"]) == 205
-    assert "value='SYN0204'" in call(app)[2]
+    assert len(station_data(call(app)[2])["atlas"]["ports"]) == 205
+    assert "value='SYN0204'" in call(app, "/results")[2]
     assert json.loads(call(app, "/api/visits", "port=SYN0204")[2])["total"] == 1
+
+
+def station_data(body):
+    match = re.search(r'<script type="application/json" id="station-data">(.*?)</script>', body, re.S)
+    assert match, "The dashboard landing page must include its pinned replay and port data"
+    return json.loads(match[1])
+
+
+def test_station_opens_the_detailed_map_with_the_recorded_demo(db):
+    status, headers, body = call(make_app(db, token=""))
+    assert status == 200
+    data = station_data(body)
+    assert 'id="harbor-map"' in body and 'href="/results"' in body
+    assert 'data-mapstyle' not in body and '>Pixel<' not in body
+    assert "script-src 'self'" in headers["Content-Security-Policy"]
+    atlas = data["atlas"]
+    assert atlas["source"] == "archive" and atlas["date"] == "2024-01-01"
+    assert len(atlas["ports"]) == 204
+    assert sum(port["reconciled"] for port in atlas["ports"]) == 16752
+    assert sum(port["candidate"] for port in atlas["ports"]) == 3735
+    excerpt = FIXTURES.parent / "real_ais_excerpt.jsonl"
+    observations = [json.loads(line) for line in excerpt.read_text().splitlines()]
+    assert data["replay"]["mmsi"] == observations[0]["mmsi"]
+    assert data["replay"]["samples"] == [
+        {"time": row["event_time"], "lat": row["latitude"], "lon": row["longitude"]}
+        for row in observations
+    ]
+
+
+def test_station_reads_the_published_generation_even_if_the_pointer_moves(published, monkeypatch):
+    app = make_app(published, token="")
+    original = app.reader.summary
+    generation_a = serving.load_artifact(FIXTURES / "generation_a")
+    generation_b = serving.load_artifact(FIXTURES / "generation_b")
+
+    def publish_before_summary(query, generation_id):
+        serving.publish(published, generation_b, owner="test")
+        return original(query, generation_id)
+
+    monkeypatch.setattr(app.reader, "summary", publish_before_summary)
+    atlas = station_data(call(app)[2])["atlas"]
+    assert atlas["source"] == "published" and atlas["synthetic"] is True
+    assert atlas["run_id"] == generation_a.manifest["run_id"]
+    assert len(atlas["ports"]) == 2
+    assert sum(p["candidate"] + p["reconciled"] for p in atlas["ports"]) == len(generation_a.visits)
+
+
+def test_station_assets_are_local_and_use_the_dashboard_access_rules(db):
+    app = make_app(db, token="demo-access")
+    auth = {"HTTP_AUTHORIZATION": "Bearer demo-access"}
+    for path, content_type in [("/assets/station.css", "text/css"), ("/assets/station.js", "text/javascript"),
+                               ("/assets/chart.js", "text/javascript"), ("/assets/pipeline.css", "text/css"),
+                               ("/assets/pipeline.js", "text/javascript")]:
+        assert call(app, path)[0] == 401
+        status, headers, content = call(app, path, headers=auth)
+        assert status == 200 and headers["Content-Type"].startswith(content_type) and content
+    assert call(app, "/assets/private.txt", headers=auth)[0] == 404
+
+
+def test_pipeline_opens_in_english_and_keeps_historical_runs_separate(published):
+    status, _, body = call(make_app(published, token=""))
+    assert status == 200 and '<html lang="en">' in body
+    assert 'href="#pipeline"' in body and "7,293,107" in body and "20,487" in body
+    data = station_data(body)
+    assert data["atlas"]["synthetic"] and len(data["atlas"]["ports"]) == 2
+    study = data["pipeline"]["late_arrivals"]
+    assert study["replay_messages"] == 236213
+    assert [(r["minutes"], r["dropped"], r["peak_buffered"]) for r in study["cases"]] == [
+        (5, 3945, 6267), (10, 3199, 7172), (30, 0, 10748), (60, 0, 16179)]
+    assert "Recorded all-ports run" in body and "Published fixture" in body
+
+
+def test_sample_visit_uses_the_replay_observations_and_the_engine_rule(published):
+    app = make_app(published, token="")
+    before = call(app, "/api/generation")[2]
+    for minutes, expected in [(10, "reconciled"), (18, "reconciled"), (19, "candidate")]:
+        status, _, body = call(app, "/api/sample-visit", f"confirm_minutes={minutes}")
+        assert status == 200
+        data = json.loads(body)
+        visit = data["visit"]
+        assert data["confirm_minutes"] == minutes and visit["status"] == expected
+        assert (visit["mmsi"], visit["port_id"], visit["observed_span_seconds"]) == ("367721190", "4120", 1080)
+        assert visit["possible_entry_after"] is None and visit["possible_exit_by"] is None
+        source = [json.loads(line) for line in (FIXTURES.parent / "real_ais_excerpt.jsonl").read_text().splitlines()]
+        assert visit["source_record_ids"] == [row["source_record_id"] for row in source]
+    assert call(app, "/api/generation")[2] == before
+
+
+def test_sample_visit_validates_the_threshold_and_requires_dashboard_access(db):
+    app = make_app(db, token="station")
+    path = "/api/sample-visit"
+    auth = {"HTTP_AUTHORIZATION": "Bearer station"}
+    assert call(app, path)[0] == 401
+    for value in ("later", "0", "31", "1.5"):
+        assert call(app, path, f"confirm_minutes={value}", headers=auth)[0] == 400
+    assert json.loads(call(app, path, headers=auth)[2])["confirm_minutes"] == 10
+
+
+def test_spark_query_is_optional_and_read_only(db):
+    app = make_app(db, token="demo")
+    auth = {"HTTP_AUTHORIZATION": "Bearer demo"}
+    path = "/api/spark/ports"
+    assert call(app, path)[0] == 401
+    assert call(app, path, headers=auth)[0] == 503
+    assert call(app, path, method="POST", headers=auth)[0] == 405
+
+
+def test_open_browser_connection_does_not_block_other_requests(db):
+    import socket
+    from threading import Thread
+    from urllib.request import urlopen
+    from wsgiref.simple_server import make_server
+
+    from scripts.serve_dashboard import DashboardServer, QuietHandler
+
+    with make_server("127.0.0.1", 0, make_app(db, token=""),
+                     server_class=DashboardServer, handler_class=QuietHandler) as server:
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            with socket.create_connection(server.server_address, timeout=3):
+                with urlopen(f"http://127.0.0.1:{server.server_port}/api/pipeline", timeout=3) as result:
+                    assert json.load(result)["output"]["visits"] == 20487
+        finally:
+            server.shutdown()
+            worker.join()

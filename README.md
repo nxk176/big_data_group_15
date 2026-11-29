@@ -69,9 +69,27 @@ The first batch slice (repartition by MMSI, the Maritime Mobile Service Identity
 
 Validates completed batch outputs and publishes them as immutable MongoDB generations with a single active pointer, applies provisional streaming updates, serves a read-only dashboard and runs Spark analytics (window functions, pivot/unpivot, UDF and custom aggregates, join plans, time series, MLlib behind a usable-sample gate, and a port-transition graph).
 
+Start the historical demo from the repository root.
+
+```bash
+PYTHONPATH=src:. python scripts/serve_dashboard.py --memory
+```
+
+The dashboard opens on the recorded Spark run for January 1, 2024. Inspect the two processing paths, then change the allowed lateness in the separate two-port experiment. [Local dashboard](http://127.0.0.1:8050/#pipeline)
+
+Open *Harbor map* to replay two Los Angeles reports. In *Test the visit rule*, change the minimum from 10 to 20 minutes to see the same reports produce a candidate visit.
+
+*Port atlas* shows the active publication or archived counts for 204 ports. *Visit records* queries the current database. To run a Spark port ranking, start the server with Java 17 and a completed artifact. This example uses the included synthetic batch.
+
+```bash
+PYTHONPATH=src:. SPARK_LOCAL_IP=127.0.0.1 python scripts/serve_dashboard.py \
+  --memory --load-fixtures --spark-artifact tests/fixtures/serving/generation_a
+```
+
+To try the tables with synthetic data, start the server with `--memory --load-fixtures`. Run the publication and analytics examples from the repository root.
+
 ```bash
 PYTHONPATH=src python scripts/serving_import.py --memory demo
-PYTHONPATH=src:. python scripts/serve_dashboard.py --memory --load-fixtures
 PYTHONPATH=src python scripts/analytics_run.py --synthetic
 ```
 

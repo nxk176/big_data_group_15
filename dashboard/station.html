@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>HarborTrace · Port visit pipeline</title>
+  <link rel="icon" href="/assets/beacon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/station.css">
+  <link rel="stylesheet" href="/assets/pipeline.css">
+  <script type="module" src="/assets/station.js"></script>
+</head>
+<body>
+<main id="station">
+  <header class="hs-top">
+    <h1 class="hs-brand"><img src="/assets/beacon.svg" alt="" width="24" height="24"><span class="hs-sr">HarborTrace</span>
+      <svg class="hs-wordmark" viewBox="0 0 65 7" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM0 3h5v1h-5zM0 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM7 0h3v1h-3zM6 1h2v1h-2zM9 1h2v1h-2zM6 2h2v1h-2zM9 2h2v1h-2zM6 3h5v1h-5zM6 4h2v1h-2zM9 4h2v1h-2zM6 5h2v1h-2zM9 5h2v1h-2zM6 6h2v1h-2zM9 6h2v1h-2zM12 0h4v1h-4zM12 1h2v1h-2zM16 1h1v1h-1zM12 2h2v1h-2zM16 2h1v1h-1zM12 3h4v1h-4zM12 4h3v1h-3zM12 5h2v1h-2zM15 5h1v1h-1zM12 6h2v1h-2zM16 6h1v1h-1zM18 0h4v1h-4zM18 1h2v1h-2zM22 1h1v1h-1zM18 2h2v1h-2zM22 2h1v1h-1zM18 3h4v1h-4zM18 4h2v1h-2zM22 4h1v1h-1zM18 5h2v1h-2zM22 5h1v1h-1zM18 6h4v1h-4zM25 0h3v1h-3zM24 1h2v1h-2zM27 1h2v1h-2zM24 2h2v1h-2zM27 2h2v1h-2zM24 3h2v1h-2zM27 3h2v1h-2zM24 4h2v1h-2zM27 4h2v1h-2zM24 5h2v1h-2zM27 5h2v1h-2zM25 6h3v1h-3zM30 0h4v1h-4zM30 1h2v1h-2zM34 1h1v1h-1zM30 2h2v1h-2zM34 2h1v1h-1zM30 3h4v1h-4zM30 4h3v1h-3zM30 5h2v1h-2zM33 5h1v1h-1zM30 6h2v1h-2zM34 6h1v1h-1zM36 0h5v1h-5zM38 1h1v1h-1zM38 2h1v1h-1zM38 3h1v1h-1zM38 4h1v1h-1zM38 5h1v1h-1zM38 6h1v1h-1zM42 0h4v1h-4zM42 1h2v1h-2zM46 1h1v1h-1zM42 2h2v1h-2zM46 2h1v1h-1zM42 3h4v1h-4zM42 4h3v1h-3zM42 5h2v1h-2zM45 5h1v1h-1zM42 6h2v1h-2zM46 6h1v1h-1zM49 0h3v1h-3zM48 1h2v1h-2zM51 1h2v1h-2zM48 2h2v1h-2zM51 2h2v1h-2zM48 3h5v1h-5zM48 4h2v1h-2zM51 4h2v1h-2zM48 5h2v1h-2zM51 5h2v1h-2zM48 6h2v1h-2zM51 6h2v1h-2zM55 0h4v1h-4zM54 1h2v1h-2zM54 2h2v1h-2zM54 3h2v1h-2zM54 4h2v1h-2zM54 5h2v1h-2zM55 6h4v1h-4zM60 0h5v1h-5zM60 1h2v1h-2zM60 2h2v1h-2zM60 3h4v1h-4zM60 4h2v1h-2zM60 5h2v1h-2zM60 6h5v1h-5z"/></svg></h1>
+    <nav class="hs-nav" aria-label="Dashboard views">
+      <a href="#pipeline" data-view="pipeline" aria-controls="hs-pipeline" aria-current="page">Pipeline</a>
+      <a href="#map" data-view="map" aria-controls="hs-replay">Harbor map</a>
+      <a href="#ports" data-view="ports" aria-controls="hs-ports">Port atlas</a>
+      <a href="/results">Visit records</a>
+    </nav>
+    <div class="hs-date"><time datetime="$replay_date">$replay_date</time><span>UTC</span></div>
+  </header>
+  $pipeline
+  <section id="hs-replay" aria-label="Vessel signal replay" hidden>
+    <div class="hs-layout">
+    <div class="hs-left">
+      <div class="hs-mapbar">
+        <span class="hs-region">Los Angeles · Long Beach</span>
+        <div class="hs-mapzoom" role="group" aria-label="Map controls">
+          <button type="button" data-zoom="out" aria-label="Zoom out" class="hs-step" disabled>−</button>
+          <button type="button" data-zoom="in" aria-label="Zoom in" class="hs-step">+</button>
+          <button type="button" class="hs-to-ship">Find vessel</button>
+        </div>
+      </div>
+      <div id="harbor-map" class="hs-map" role="group" tabindex="0" aria-label="Harbor map. Use plus and minus to zoom and the arrow keys to pan.">
+        <svg class="hs-vectors" role="img" aria-label="Channels and piers in Los Angeles and Long Beach" viewBox="0 0 1000 622.2222" preserveAspectRatio="none">
+          <defs>
+            <path id="water-geometry" d="$path_water"></path>
+            <path id="road-geometry" d="$path_arteries"></path>
+            <path id="bridge-geometry" d="$path_bridges"></path>
+            <clipPath id="water-clip"><use href="#water-geometry" clip-rule="evenodd"></use></clipPath>
+          </defs>
+          <rect x="-5" y="-5" width="1010" height="634" fill="#ede9da"></rect>
+          <use href="#water-geometry" class="hs-water-shape" fill-rule="evenodd"></use>
+          <path d="$path_fairways" class="hs-fairway-shape" fill-rule="evenodd" clip-path="url(#water-clip)"></path>
+          <path d="$path_buildings" class="hs-buildings-shape" fill-rule="evenodd"></path>
+          <path d="$path_streets" class="hs-streets-shape"></path>
+          <use href="#road-geometry" class="hs-road-case"></use><use href="#road-geometry" class="hs-road-shape"></use>
+          <path d="$path_piers" class="hs-piers-shape" fill-rule="evenodd"></path>
+          <path d="$path_shore" class="hs-quay-line"></path>
+          <use href="#bridge-geometry" class="hs-bridge-case"></use><use href="#bridge-geometry" class="hs-bridge-line"></use>
+        </svg>
+        <div class="hs-placenames" aria-hidden="true"></div>
+        <span class="hs-north" aria-label="North">↑ N</span>
+        <span class="hs-brush" aria-hidden="true" hidden></span>
+        <button type="button" class="hs-marker" aria-label="Vessel $mmsi, show coordinates" aria-expanded="false" aria-controls="hs-popup">
+          <svg viewBox="0 0 20 20" width="36" height="36" aria-hidden="true" shape-rendering="crispEdges">
+            <path d="M1 6V1h5v1H2v4zM14 1h5v5h-1V2h-4zM1 14h1v4h4v1H1zM14 18h4v-4h1v5h-5z" fill="#172b42"/>
+            <path d="M7 3h6v2h2v2h2v6h-2v2h-2v2H7v-2H5v-2H3V7h2V5h2z" fill="#172b42"/>
+            <path d="M8 5h4v1h2v2h1v4h-1v2h-2v1H8v-1H6v-2H5V8h1V6h2z" fill="#f98538"/>
+            <path d="M8 8h4v4H8z" fill="#ffe5a5"/>
+          </svg>
+          <span class="hs-call">$mmsi</span>
+        </button>
+        <div id="hs-popup" class="hs-pop" hidden><span>Reported position</span><strong></strong></div>
+        <div class="hs-ruler" aria-hidden="true"><span></span><i></i></div>
+      </div>
+      <div class="hs-caption">
+        <span class="hs-scan">Hover to inspect a position</span><span class="hs-fairkey"><i aria-hidden="true"></i> Shipping channel</span>
+        <span class="hs-chart-source">Chart sources <a href="https://encdirect.noaa.gov/arcgis/rest/services/encdirect/enc_harbour/MapServer">NOAA</a> · <a href="https://tigerweb.geo.census.gov/tigerweb/">U.S. Census</a></span>
+      </div>
+      <div class="hs-controls">
+        <button type="button" class="hs-play"><span class="hs-glyph" aria-hidden="true">▶</span><span class="hs-action">Replay</span></button>
+        <div class="hs-slider"><label for="hs-seek" class="hs-sr">Replay time</label>
+          <input id="hs-seek" type="range" min="0" max="$duration" step="1" value="0" aria-valuetext="$first_clock UTC"></div>
+        <div class="hs-clock"><output for="hs-seek">$first_clock</output><small>UTC</small></div>
+      </div>
+    </div>
+    <aside class="hs-aside">
+      <div class="hs-kicker"><span class="hs-statusdot" aria-hidden="true"></span> MMSI $mmsi</div>
+      <h2>Signal log</h2>
+      <p class="hs-sub">Port of Los Angeles</p>
+      <div class="hs-log" role="group" aria-label="Select a signal">$events</div>
+      <div class="hs-result" aria-live="polite" aria-atomic="true">
+        <div class="hs-big"><span class="hs-value">1</span><span class="hs-unit">/ $signal_count</span></div>
+        <div class="hs-result-label">reports shown</div>
+        <p class="hs-bounds" hidden>The reports leave the arrival and departure times open.</p>
+      </div>
+    </aside>
+    </div>
+    <section class="hs-rule-lab" aria-labelledby="rule-title">
+      <div>
+        <p class="hs-kicker">Vessel $mmsi · Two-report excerpt</p>
+        <h3 id="rule-title">Test the visit rule</h3>
+        <p>Source rows $source_rows place this vessel inside Los Angeles harbor $sample_span minutes apart.
+          Change the minimum time inside port to run the same tracker that Spark uses.</p>
+        <form class="hs-rule-form">
+          <label for="hs-confirm">Minimum time inside port</label>
+          <div><input id="hs-confirm" type="number" min="1" max="30" step="1" value="$sample_rule" required>
+            <span>min</span><button type="submit">Run rule</button></div>
+        </form>
+      </div>
+      <div class="hs-rule-output" aria-live="polite" aria-atomic="true">
+        <p class="hs-kicker">Result for this excerpt</p>
+        <strong class="hs-rule-status">$sample_status</strong>
+        <p class="hs-rule-explanation">The $sample_span-minute span meets the $sample_rule-minute rule.</p>
+        <a href="/api/sample-visit" class="hs-rule-record">Inspect the visit and its source IDs ↗</a>
+      </div>
+    </section>
+    <div class="pl-evidence"><span>Full daily run · $positions normalized positions</span><a href="#pipeline">Explore the pipeline →</a></div>
+  </section>
+  <section id="hs-ports" class="hs-layout" aria-label="Port atlas" hidden>
+    <div class="hs-atlas">
+      <div class="hs-atlashead"><div class="hs-kicker">$atlas_label</div><h2>$visit_total <span>$atlas_scope</span></h2></div>
+      <div class="hs-board" role="group" aria-label="Ports ranked by visit count"></div>
+      <div class="hs-scale" aria-label="Color scale for visit counts">
+        <span><i data-bin="0"></i>1–9</span><span><i data-bin="1"></i>10–49</span>
+        <span><i data-bin="2"></i>50–199</span><span><i data-bin="3"></i>≥200 visits</span>
+      </div>
+      <div class="hs-boardnote">Each square is one port. Select a square to inspect its visits.</div>
+    </div>
+    <aside class="hs-aside hs-lookup">
+      <label class="hs-kicker" for="hs-select">Select a port</label><select id="hs-select"></select>
+      <div aria-live="polite" aria-atomic="true"><p class="hs-code"></p><h2 class="hs-name"></h2>
+        <div class="hs-porttotal"></div><div class="hs-result-label">observed visits</div>
+        <dl class="hs-details"><div><dt>Reconciled</dt><dd class="hs-rec"></dd></div><div><dt>Candidate</dt><dd class="hs-cand"></dd></div></dl>
+      </div>
+      <a class="hs-port-results" href="/results" hidden>Open port records</a>
+    </aside>
+  </section>
+  <footer class="hs-foot"><span class="hs-source">Recorded processing results</span><a href="/results">Visit records</a><span class="hs-footmode">All times in UTC</span></footer>
+  <p class="hs-sr hs-live" aria-live="polite"></p>
+  <noscript><p>Enable JavaScript to explore the map, ports and experiments. <a href="/results">Open visit records</a></p></noscript>
+</main>
+<script type="application/json" id="station-data">$payload</script>
+</body>
+</html>
