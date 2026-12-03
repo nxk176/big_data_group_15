@@ -39,6 +39,15 @@ Two delivery paths are needed: files for batch (fourteen days are about 106 mill
 
 **Provenance.** Source snapshots are pinned by SHA-256. A fresh download of the USACE layer on 15 November had different bytes (`81d652e9…` instead of `3419b3ba…`); the pipeline refused it, and only after it reproduced every pinned count was it documented, without changing the pinned hash.
 
+**Versioning.** Every input and output carries a version that a rerun can be checked against:
+
+- **Sources:** pinned by SHA-256.
+- **Datasets:** each manifest records its source hashes, the code revision and the row accounting.
+- **Rules:** every visit records the `rule_version` it was built with.
+- **Outputs:** a dataset is never overwritten; a new run gets a new directory.
+
+A changed source, rule or code version is therefore a new dataset that can be compared with the old one, not a silent replacement.
+
 ## Key Takeaways
 
 - Keep a slow, simple reference implementation and compare the fast one row for row. The vectorized assignment, the Spark preparation and the duplicate rule were all accepted on equality, and the duplicate bug was found by such a comparison.
