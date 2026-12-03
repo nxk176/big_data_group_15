@@ -44,7 +44,7 @@ Two delivery paths are needed: files for batch (fourteen days are about 106 mill
 - **Sources:** pinned by SHA-256.
 - **Datasets:** each manifest records its source hashes, the code revision and the row accounting.
 - **Rules:** every visit records the `rule_version` it was built with.
-- **Outputs:** a dataset is never overwritten; a new run gets a new directory.
+- **Outputs:** a dataset is never overwritten; a rerun must name a new directory, and an existing one is refused.
 
 A changed source, rule or code version is therefore a new dataset that can be compared with the old one, not a silent replacement.
 

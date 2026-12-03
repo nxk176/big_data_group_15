@@ -46,13 +46,13 @@ No block was lost and reads never stopped. An earlier run on fifteen two-port da
 
 **Crash safety of writes.** Every dataset is built under a hidden `.partial` name with a `.staging` directory beside it and renamed only after its manifest exists; leftovers of a crashed run are removed at the next start; existing outputs are never overwritten. A crash can waste work but cannot publish half a dataset.
 
-**Disaster recovery: rebuild from pinned sources.** The only inputs that cannot be recomputed are the NOAA and USACE source files, and they are pinned by SHA-256 and can be downloaded again. Everything downstream is deterministic and can be rebuilt from them, with the time measured on one laptop:
+**Disaster recovery: rebuild from pinned sources.** The only inputs that cannot be recomputed are the NOAA and USACE source files. They are pinned by SHA-256, but a new download is not guaranteed to match: the USACE layer downloaded on 15 November had different bytes and was refused (see the data ingestion lesson). The pinned snapshots must therefore be kept; a new download is a fallback that needs a review. Everything downstream is deterministic and can be rebuilt from them, with the time measured on one laptop:
 
 - canonical data for fifteen days and every usable port: 1,273 s with `spark-prepare`;
 - the fourteen-day batch artifact: 730 s;
 - the replay topic: republished from the canonical data, with the sent and received counts checked.
 
-A rebuilt batch artifact has the same `visits_sha256`, so recovery can be proven, not assumed. MongoDB backup and restore are covered in the serving lessons. Not covered: a copy of the source files on another machine; today they sit on the same laptop as the services.
+A rebuilt batch artifact has the same `visits_sha256`, so recovery can be proven, not assumed: the 1 January two-port artifact gave `e9cd0334…` locally, on the VM and on the WSL laptop, and days 2–15 read from HDFS gave the same hash as from a local copy. MongoDB backup and restore are covered in the serving lessons. Not covered: a copy of the source files on another machine; today they sit on the same laptop as the services, so losing that laptop leaves only a new download, which may need a review.
 
 ## Key Takeaways
 
