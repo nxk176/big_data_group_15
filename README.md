@@ -63,7 +63,7 @@ PYTHONPATH=src python scripts/engine_batch.py --fixture
 PYTHONPATH=src python scripts/engine_stream.py --fixture
 ```
 
-On one laptop, batch reconstructed 5,081 visits from 3,264,274 real observations (2–15 January 2024), and streaming replayed 236,213 real messages for 1 January from files and from Kafka, producing the same 370 visit identifiers as batch. The [processing engine guide](docs/processing_engine.md) gives the design, commands, measurements, late-arrival and restart experiments, and limits. Cluster and long-running service evidence is still outstanding.
+On one laptop, batch reconstructed 5,081 visits from 3,264,274 real observations (2–15 January 2024), and streaming replayed 236,213 real messages for 1 January from files and from Kafka, producing the same 370 visit identifiers as batch. The [processing engine guide](docs/processing_engine.md) gives the design, commands, measurements, late-arrival and restart experiments, and limits. The same jobs run as Spark pods on single-node k3s against HDFS, Kafka and MongoDB; multi-machine evidence is still outstanding.
 
 The first batch slice (repartition by MMSI, the Maritime Mobile Service Identity; sort within partitions; apply the visit state machine) is still runnable with `PYTHONPATH=src python scripts/week04_checkpoint.py`. It checks five synthetic scenarios and one real excerpt visit; the [demo guide](docs/week04_demo_guide.md) explains each result.
 

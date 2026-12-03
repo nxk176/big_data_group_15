@@ -4,6 +4,8 @@ __pycache__/
 *.pyc
 .env
 data/
+# jars fetched by spark-submit --packages into the checkout root
+/*.jar
 logs/
 checkpoints/
 reports/generated/

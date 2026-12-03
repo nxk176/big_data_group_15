@@ -248,8 +248,7 @@ Limits: the batch receipt hashes the whole directory, `emitted_at` included, so 
 
 ## Not yet done
 
-- No multi-machine run. Everything above is one laptop; `hdfs://` inputs and `--master submit` are written for a cluster but unmeasured there.
-- No end-to-end run with the team's long-lived services: the Kafka test used a temporary broker, updates were applied to an in-memory database in tests, and the real MongoDB server was not used.
+- No multi-machine run. `hdfs://` inputs and `--master submit` ran as Spark pods on single-node k3s ([k3s deployment](deploy_k3s.md)) and on a standalone master on the same laptop, never across machines.
 - Streaming was measured on replays at full speed. Loss of one executor during a microbatch, Kafka partition skew and a live-rate source are not measured. The late-arrival and crash experiments used the file source, not Kafka.
 - Skew was measured for one partition count at 14-day scale; the sweep over partition counts exists only for one day. Trigger interval is not studied.
 - Updates only grow a cohort; retention of old provisional visits after a batch generation covers them is not defined.

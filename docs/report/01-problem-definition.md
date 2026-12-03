@@ -1,0 +1,59 @@
+# 1. Problem Definition
+
+## 1.1 Selected problem
+
+The question is **which vessels were in which port area, from when to when**. HarborTrace answers it from a public source, AIS (Automatic Identification System): ships broadcast their position, speed and identity (MMSI, the Maritime Mobile Service Identity) every few seconds to minutes. NOAA publishes the US coastal AIS positions as one file per day.
+
+HarborTrace reconstructs **observed port visits** from these positions and the USACE port-area polygons. A visit is a period during which a vessel's positions show it inside one port area. It carries:
+
+- **Time bounds and uncertainty:** first and last observation inside the port, the possible entry after and exit before, and whether the data cut the visit at the start or end of the input (censoring).
+- **A status:** `reconciled` when presence is confirmed (at least 10 minutes of observations inside), `candidate` when there is too little observed time (flag `insufficient_confirmation`; analysis excludes these by default).
+- **Quality flags and provenance:** the source records it was built from and the rule version.
+
+The rules, from the [visit decision table](../visit_decision_table.md), are:
+
+- presence is confirmed after 10 minutes of observations inside a port;
+- exit is confirmed by an observation outside at least 10 minutes after the first one outside;
+- a gap of more than 30 minutes between two observations breaks continuity.
+
+The system answers two needs, which is why it has two paths:
+
+- **History.** For any past period, the authoritative and repeatable set of visits. The **batch** path computes it from the complete stored data.
+- **Freshness.** While data arrives, a provisional view that is at most minutes behind. The **streaming** path computes it, and the batch path corrects it later.
+
+Observed presence in a port polygon is not proof of berth occupancy, cargo handling or a commercial port call. The reports and the dashboard say "observed visit".
+
+## 1.2 Suitability for big data
+
+| Property | In HarborTrace | Consequence |
+|---|---|---|
+| **Volume** | One day is a 227 MB GeoParquet file with 7,293,408 positions. Fifteen days are 106,206,861 source rows. The canonical data for 368 ports is 15.6 GB (31.3 GB with two HDFS replicas). The 14-day replay is 63.4 GB | Data that size has to be stored and processed in partitions: HDFS for storage, Spark for processing |
+| **Velocity** | AIS is a continuous stream. The replay publishes about 69,000 messages/s into Kafka, and the 14-day stream processed 98,683,129 messages in 672 microbatches | A message queue and a stateful stream processor are needed for a fresh view |
+| **Variety** | Point positions (time, coordinates, speed, identity) and polygon geometry (370 port areas, two of them invalid as published) | A spatial join between points and polygons before any time logic |
+| **Veracity** | Duplicate positions (3,036 in 15 days), conflicting positions for one vessel at one instant (530), invalid rows, coverage gaps (no observation at all on 12 January 2024 10:30–11:00 UTC), out-of-order and resent messages in the stream | Validation, quarantine with reasons, stable identities, watermarks, and a correcting batch layer |
+
+A single process does not scale to this:
+
+- The per-point polygon test for every port costs 33.9 s for 21,141 points, which is hours per day. The vectorized spatial index takes 0.20 s.
+- Single-process preparation of one day and two ports takes 268 s. The Spark job takes 26.5 s.
+- Visit reconstruction needs every vessel's ordered history. Spark does this in one shuffle by vessel: 98.7 million observations in 730 s on one laptop.
+
+## 1.3 Scope
+
+| Item | Scope |
+|---|---|
+| Source data | NOAA AIS 2024 GeoParquet, January 2024 (days 1–15). USACE Ports layer (ID 0), snapshot pinned by SHA-256 |
+| Ports | **Core:** Los Angeles (4120) and Long Beach (4110), used for every row-for-row and field-for-field check. **Wide:** every usable USACE port, 368 of 370 (2 rejected because repair changes their area by more than 15%), used for scale and analytics |
+| Periods | 1 January (pilot and end-to-end demo) and 2–15 January (14-day core) |
+| Streaming input | A seeded historical **replay** of the canonical data through Kafka, with retry copies and optional delays. It is not a live AIS receiver |
+| Processing | Spark batch for complete visits, Spark Structured Streaming for provisional visits, and reconciliation of the provisional view by batch |
+| Serving | Immutable MongoDB generations with one active pointer, provisional updates, a read-only dashboard, and Spark analytics (statistics, time series, MLlib KMeans, GraphFrames) |
+| Deployment | Single-node Kubernetes (k3s) for MongoDB, Kafka, the dashboard and every Spark job. HDFS with two DataNodes on the same node |
+
+## 1.4 Limitations
+
+- **One physical machine.** All measurements come from one laptop (WSL 2, 7.8 GB) or one VM. The k3s cluster has one node, so it shows Kubernetes deployment, not distribution across machines or high availability.
+- **Replay, not live data.** Arrival delays are simulated, so the 10-minute watermark is not yet related to real AIS delays.
+- **Observed presence only.** AIS coverage gaps, wrong or shared MMSIs and the vintage of the port polygons limit what a visit means. Gaps and censoring are reported, not filled.
+- **Wide scope checked statistically.** At 368 ports the single-process reference is too slow for a row-for-row comparison. The preparation is checked by accounting and sampling. The engine is checked by restricting the wide data to the two core ports and comparing it with the published two-port result.
+- **Time span.** At most 15 days of one month, so there are no seasonal conclusions.

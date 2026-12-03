@@ -1,0 +1,64 @@
+# Lesson: Stream Processing
+
+Author: Nguyen Xuan Khai. Evidence: [processing engine guide](../processing_engine.md) (streaming, late arrivals, killed job, fourteen days, delivery guarantees), [k3s deployment](../deploy_k3s.md).
+
+## Problem Description
+
+The speed layer of the Lambda architecture publishes **provisional** visits while replay messages arrive, before the batch layer has the complete day. Its input is a historical replay. Messages are out of order across vessels, some are resent copies, and some arrive late. The input comes from Kafka (4 partitions, key `mmsi`) or from half-hour JSONL files.
+
+The stream has four problems to solve:
+
+- **State.** A visit depends on a vessel's ordered history, so each vessel needs state across microbatches. That state must stay bounded: a ship moored for weeks reports thousands of times.
+- **Windowing and lateness.** We must decide when an observation is final enough to feed the visit logic. Waiting longer is more correct and less fresh.
+- **Exactly-once.** A retried microbatch, a resent message or a restarted driver must not change the provisional view twice.
+- **Recovery.** A killed job must resume without losing or repeating updates.
+
+If any of these fail, the dashboard shows wrong or duplicated visits, or the job dies on a long-staying vessel.
+
+## Approaches Tried
+
+| Approach | Trade-off and result |
+|---|---|
+| Prototype: keep every message per vessel in state, fail above 5,000 messages, write to MongoDB from the job | State grew with history and a busy vessel stopped the job. Direct writes left no idempotent boundary between a retried batch and the database |
+| Event-time windows (`window`, `session_window`) | Considered, not used. A visit needs entry and exit confirmation over a variable span, not one aggregate per window. A session gap cannot express "10 minutes inside confirms entry" |
+| Watermark 5, 10, 30 and 60 min, 2% of messages delayed by 60 min (`engine_experiments.py late`) | 5 min: 3,945 messages dropped, 216 visits wrong until batch corrects them. 10 min: 3,199 and 211. 30 min: 0 and 0, but only 362 of 370 visits visible at the end and a buffer of 10,748. 60 min: 0 and 0, 355 visible, buffer 16,179 |
+| Storing the running `source_digest` as a `hashlib` object | Not possible: the state store cannot serialize it |
+| Building the end-of-run report from a list of all updates | Ran the machine out of memory twice after the 14-day stream had committed its last microbatch (4,619,326 updates) |
+
+## Final Solution
+
+**State management.** The query uses `applyInPandasWithState` grouped by `mmsi`, with `GroupStateTimeout.EventTimeTimeout`, output mode `append` and a watermark of 10 minutes. Each vessel's state holds two parts:
+
+- a **buffer** of observations newer than the watermark, whose order may still change;
+- **constant-size visit machines**, kept only for ports where the vessel has an open visit (`VesselTracker`) and fed only with observations the watermark has passed, in batch order.
+
+Released observations are discarded. If a buffer exceeds 5,000 observations, its oldest observations are released early and counted as `forced`. A timer wakes the vessel when its oldest buffered observation becomes releasable. A second timer removes its state when the watermark passes the vessel's last observation by more than 30 minutes. The digest is a resumable SHA-256 whose intermediate state is stored as bytes. It is checked against `hashlib`. A synthetic vessel reporting 20,000 times inside one port keeps under 8 KB of state.
+
+**Windowing and lateness.** The watermark serves as the window. An observation becomes final once the watermark passes it. One that arrives after its vessel has been released past it is dropped and counted as `late`. The batch layer reads the full retained input and replaces those visits: this is the Lambda reconciliation. The default, 10 minutes, equals the entry and exit confirmation time. With a 10-minute watermark, the 20-minute-delayed messages in the late test were never dropped, because a vessel is released one microbatch behind the watermark.
+
+**Exactly-once scope.** The guarantee is *effectively once for the provisional view*. It is built from four stages:
+
+- **Source.** The checkpoint records the Kafka offsets of each microbatch before it runs.
+- **State.** The state is versioned per batch. A message already in the buffer counts as a duplicate, and one at or before the processed frontier counts as late; neither changes the state.
+- **Sink.** `foreachBatch` output is at-least-once: a retried batch rewrites the same updates.
+- **Serving.** Serving applies each `(cohort_id, seq)` once. It ignores a repeat with the same content and rejects an older `seq`.
+
+The full table is in the [processing engine guide](../processing_engine.md#delivery-guarantees-exactly-once-scope).
+
+**Recovery.** We sent SIGKILL to the driver, the JVM and the Python workers after 20 of the 49 microbatches, then restarted the same command. It finished with 49 microbatches and 6,274 updates, identical to an uninterrupted run apart from `emitted_at`, and no `(cohort_id, seq)` was repeated. A second, unplanned test came from the all-port day: the job was stopped for memory after 3 microbatches and resumed with every message accepted exactly once. The end-of-run report now streams one microbatch directory at a time (`streaming.iter_updates`). The 14-day comparison then ran at 3.4 GB peak memory, in 6 minutes.
+
+| Run | Microbatches | Accepted / duplicates / late | Updates | Against batch |
+|---|---:|---|---:|---|
+| 1 Jan, 2 ports, files | 49 | 235,713 / 500 / 0 | 6,274 | 370 same `visit_id`s; 235 identical, 135 explained, 0 unexplained |
+| 1 Jan, 2 ports, Kafka | 49 | 235,713 / 500 / 0 | – | same 370 `visit_id`s |
+| 1 Jan, 2 ports, Kafka on k3s | 13 | 235,713 / 0 / 0 | 1,664 | 238 identical, 132 explained, 0 unexplained; second import: 0 applied, 13 reused |
+| 1 Jan, 368 ports, files | 49 | 7,293,107 / 0 / 0 | 323,353 | 12,477 identical, 0 unexplained |
+| 2–15 Jan, 368 ports, files | 672 | 98,683,129 / 0 / 0 | 4,619,326 | 222,628 identical; 47,384 end flag, 6,506 later data, 110 start later, 63 exit pending; **0 unexplained** |
+
+## Key Takeaways
+
+- **Bounded state.** A watermark limits *when* data is final, not *how much* state a key holds. Release observations into constant-size state and add timers and a buffer cap, or one long-staying key decides the memory.
+- **Lateness is a trade-off.** Losing under 2% of messages damaged more than half of the visits, because long visits contain many observations. A longer watermark costs freshness and buffer, not correctness. The batch layer is what makes a short watermark acceptable.
+- **Exactly-once comes from the stages together.** Spark gives replayable sources and versioned state. The sink is at-least-once, so the consumer must be idempotent on a stable key.
+- **Test recovery.** Kill the job for real and compare the output field by field. Also make every step after the stream as bounded as the stream itself: the report, not the query, was what failed at 14 days.
+- **Limits.** The late and kill tests used the file source. Executor loss, Kafka partition skew and a live-rate source are not measured. Replays ran at full speed, so the 10-minute delay is not yet related to real arrival delays.
