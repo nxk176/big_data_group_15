@@ -1,0 +1,69 @@
+# 3. Implementation Details
+
+## 3.1 Source code with documentation
+
+Repository: <https://github.com/nxk176/big_data_group_15>. It holds about 10,900 tracked lines of Python, shell and Kubernetes YAML. Every component has a guide with its design, commands, measured results and limits.
+
+| Component | Main modules | Entry scripts | Guide |
+|---|---|---|---|
+| Data and infrastructure | `ingest.py`, `quality.py`, `spatial.py`, `spark_prepare.py`, `replay.py`, `kafka_replay.py`, `hdfs.py` | `scripts/data_storage.py`, `scripts/week05_ingestion.py` | [data and infrastructure](../data_infrastructure.md), [services quickstart](../services_quickstart.md) |
+| Processing engine | `visits.py`, `engine.py`, `stream_state.py`, `streaming.py`, `monitoring.py` | `scripts/engine_batch.py`, `engine_stream.py`, `engine_experiments.py`, `engine_monitor.py` | [processing engine](../processing_engine.md) |
+| Serving and analytics | `serving.py`, `update_import.py`, `analytics.py`, `dashboard/app.py` | `scripts/serving_import.py`, `serve_dashboard.py`, `analytics_run.py` | [serving and analytics](../serving_analytics_guide.md), [evidence](../serving_evidence.md) |
+| Shared contracts | `contracts.py`, `config.py` | – | [data contracts](../week03_contracts.md), [visit decision table](../visit_decision_table.md) |
+| Deployment | `deploy/native/` (HDFS and Kafka scripts), `deploy/k3s/` (install, manifests, `spark-submit.sh`) | `scripts/demo_end_to_end.sh` | [k3s deployment](../deploy_k3s.md) |
+
+**Tests.** There are 19 test modules: unit tests per component and integration tests against a real MongoDB server. Fixtures are labelled synthetic cases plus a committed real AIS excerpt. On 24 November 2026, `PYTHONPATH=src python -m pytest -q` gave 227 passed, 30 skipped and 2 failed:
+
+- **Skipped:** opt-in tests that need a running MongoDB, HDFS or Kafka service.
+- **Failed:** two known failures that also occur on a clean `main`. One HDFS test expects an error when Java is missing, but this machine finds Java anyway. The other test in `test_update_import.py` depends on file-system timing (inode and modification-time reuse) and is flaky.
+
+Real-data results are recorded in the guides, with dates, input hashes and commands.
+
+**Code provenance.** Development used AI coding assistants (Codex and Claude Code). Each owner reviews, tests and answers for the code of their component. A local prototype existed before the first commit; commit dates record reviewed changes, not when code was first written.
+
+## 3.2 Environment-specific configuration
+
+| Item | Version or value |
+|---|---|
+| OS | Windows 11 + WSL 2 Ubuntu 24.04 (demo laptop, 7.8 GB for WSL); Ubuntu 24.04 VM on macOS (Lima) as a second environment |
+| Languages and runtimes | Python 3.12 (3.10 inside the Spark image), Java 17 |
+| Spark | PySpark 3.5.7; Kafka connector `org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.7` |
+| Storage and messaging | Hadoop 3.5.0 (HDFS); Kafka 4.1.2 in KRaft mode; MongoDB 7.0.48 |
+| Kubernetes | k3s v1.37.2+k3s1; official images `mongo:7.0.48`, `apache/kafka:4.1.2`, `python:3.12-slim-bookworm`, `apache/spark:3.5.7-scala2.12-java17-python3-ubuntu` |
+| Python packages (pinned) | `pyarrow==17.0.0`, `shapely==2.0.6`, `pandas==2.2.3`, `numpy==2.1.3`, `pymongo==4.10.1`, `confluent-kafka==2.6.1`, `requests==2.32.3`, `pytest==8.3.3`, `mongomock==4.3.0` |
+
+Configuration is passed by environment variables and command-line flags, never hard-coded:
+
+| Setting | Where | Purpose |
+|---|---|---|
+| `HARBORTRACE_DATA_DIR`, `HARBORTRACE_RUNTIME_DIR`, `HDFS_URI`, `JAVA_HOME` | `deploy/native/env.sh` | HDFS and Kafka data, runtime and address; Java 17 detected on amd64 and arm64 |
+| `HARBORTRACE_MONGO_URI`, `HARBORTRACE_MONGO_READER_URI`, `HARBORTRACE_KAFKA_BOOTSTRAP` | `data/k3s/credentials.env` (mode 600, generated once, never committed) | Writer and reader MongoDB users, Kafka address |
+| `SPARK_EXECUTORS`, `SPARK_EXECUTOR_CORES`, `SPARK_EXECUTOR_MEMORY`, `SPARK_DRIVER_MEMORY`, `SPARK_PACKAGES` | `deploy/k3s/spark-submit.sh` | Spark resources on Kubernetes |
+| `--master`, `--partitions`, `--driver-memory`, `--state-store`, `--conf KEY=VALUE` | engine scripts | `local[n]`, standalone, or `submit` (master chosen by `spark-submit`); partitions; RocksDB or default state store |
+| `--lateness-minutes` (10), `--max-buffer` (5,000), `--max-per-trigger` | `engine_stream.py` | Watermark, per-vessel buffer cap, files or Kafka offsets per microbatch |
+| `SPARK_LOCAL_DIRS` | shell | Spark shuffle files on a drive with free space (25–30 GB per 14-day shuffle) |
+| `.wslconfig`: `networkingMode=mirrored`; `/etc/wsl.conf`: `systemd=true` | Windows, WSL | systemd for k3s. Mirrored networking breaks pod egress, so packages for the Spark image are installed from the node |
+
+## 3.3 Deployment strategy
+
+The target is **Kubernetes on one node** (k3s), chosen because the course discourages Docker alone and no cloud resources were bought. Deployment is scripted from an empty machine:
+
+1. `deploy/k3s/install-k3s.sh` installs k3s and copies the kubeconfig.
+2. `deploy/native/hdfs-install.sh` and `HARBORTRACE_DATANODES=2 deploy/native/hdfs-start.sh --init-empty` start HDFS with two DataNodes. HDFS runs natively, because its DataNodes register by address and must be reachable at the same address from pods and from the node.
+3. `deploy/k3s/deploy.sh` creates the namespace, generates the passwords into a Secret and `credentials.env`, and applies the manifests. MongoDB and Kafka are StatefulSets with local-path volumes, and the dashboard is a Deployment with the reader user.
+4. `deploy/k3s/spark-submit.sh <script> ...` runs any Spark script as a Kubernetes application. It authenticates with a two-hour token of the namespace's `spark` service account (least privilege). Driver and executor pods use `hostNetwork` and read the checkout by `hostPath`.
+
+The whole pipeline ran this way on 23–24 November 2026 on two separate single-node setups (the macOS VM and the Windows laptop). Batch gave `visits.jsonl` SHA-256 `e9cd0334…`, identical to the local run. The stream from Kafka had 0 unexplained differences against batch. The second import of the updates applied nothing new. On the VM, a killed DataNode lost no block: reads continued and replication returned to 2 when the node came back. For development without Kubernetes, `scripts/demo_end_to_end.sh all` runs the same day through local HDFS, Kafka, MongoDB and the dashboard.
+
+Limits of this strategy: there is one node, so no high availability. MongoDB and Kafka run one replica each, without TLS. Host networking is a single-node shortcut. A multi-node cluster would need HDFS on node addresses, Spark pods on the pod network, and Kafka's advertised listeners per node.
+
+## 3.4 Monitoring setup
+
+| Layer | Tool | What it watches | Alert or output |
+|---|---|---|---|
+| Streaming engine | `scripts/engine_monitor.py <output> [--follow] [--kafka-bootstrap] [--logs]` | Per-microbatch time, watermark, offsets, accepted, late, invalid, buffered, updates; Kafka lag; WARN and ERROR lines in the run's logs | Thresholds (batch > 120 s, late > 1%, invalid > 0.1%, buffer > 500,000, watermark stuck for 5 batches, lag > 1,000,000; a batch not committed after 300 s is critical, exit status 2). Events appended to a JSON-lines file |
+| Batch engine | Artifact manifest and `spark-plan.txt` | Row counts, status counts, partitions, master, elapsed time, physical plan | The run fails before publishing if a check fails |
+| Serving | `serving.health`, dashboard `/healthz` and `/metrics` | No active generation, incomplete or mismatched generation (HTTP 503), stale generation (> 36 h), stuck loading (> 30 min), provisional lag (> 15 min) | Health status and an `audit_log` collection for every publication step |
+| Storage and queue | `hdfs-smoke.sh`, `hdfs fsck -files -blocks -locations`, Kafka diagnostic consumer | Live DataNodes, replicas per block, under-replicated blocks; sent against received messages by offset | PASS or FAIL with counts |
+| Kubernetes | `kubectl get pods`, `kubectl logs`, readiness probes | Pod state and restarts | Kubernetes restarts failed pods |
+| Spark | Spark UI (`--spark-ui`, port 4040) | Stages, tasks, shuffle, executor memory, live only | – |
