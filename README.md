@@ -1,6 +1,6 @@
 # HarborTrace
 
-HarborTrace reconstructs **observed vessel presence in the Los Angeles and Long Beach port areas** from AIS (Automatic Identification System) positions published by NOAA (National Oceanic and Atmospheric Administration) and port boundaries from USACE (U.S. Army Corps of Engineers). It uses a Lambda architecture: a batch path reconstructs complete visits from stored data, and a streaming path publishes provisional visits while data arrives, later corrected by batch. The system is built on Apache Spark (a distributed processing engine), HDFS (Hadoop Distributed File System), Kafka (an event-streaming platform), MongoDB (a document database) and a dashboard (a visual data interface).
+HarborTrace reconstructs **observed vessel presence in U.S. port areas** from AIS (Automatic Identification System) positions published by NOAA (National Oceanic and Atmospheric Administration) and port boundaries from USACE (U.S. Army Corps of Engineers). It uses a Lambda architecture: a batch path reconstructs complete visits from stored data, and a streaming path publishes provisional visits while data arrives, later corrected by batch. The system is built on Apache Spark (a distributed processing engine), HDFS (Hadoop Distributed File System), Kafka (an event-streaming platform), MongoDB (a document database) and a dashboard (a visual data interface).
 
 ```text
                   Data and infrastructure                Processing engine              Serving and analytics
@@ -8,7 +8,9 @@ NOAA AIS  ──►  canonical observations ──► HDFS  ──►  Spark bat
 USACE ports    replay messages        ──► Kafka ──►  Spark streaming ──► provisional      ──►  dashboard, analytics
 ```
 
-The [system architecture](docs/week03_architecture.md) and the [data contracts](docs/week03_contracts.md) define the components and the formats between them.
+The [system architecture](docs/week03_architecture.md) and the [data contracts](docs/week03_contracts.md) define the components and the formats between them. Los Angeles (4120) and Long Beach (4110) are the core ports, checked row for row; every usable USACE port (368 of 370) is used for scale and analytics.
+
+The final [report](docs/report/README.md) contains the problem definition, architecture, implementation and thirteen lessons learned.
 
 <a id="team-responsibilities-and-weekly-contributions"></a>
 
@@ -95,13 +97,13 @@ PYTHONPATH=src python scripts/serving_import.py --memory demo
 PYTHONPATH=src python scripts/analytics_run.py --synthetic
 ```
 
-The [serving and analytics guide](docs/serving_analytics_guide.md) covers the boundary formats, MongoDB commands, observed results and the evidence still required. Real-data and deployment evidence is still outstanding.
+The [serving and analytics guide](docs/serving_analytics_guide.md) covers the boundary formats, MongoDB commands and observed results. On real data, the 1 January all-port batch (20,487 visits across 204 ports) gave equal counts in MongoDB, the manifest and the dashboard API. The 14-day analytics run clustered 133 ports and built the port-transition graph ([results](docs/evidence/analytics-2024-01-02_15.json)). On k3s, MongoDB runs with separate reader and writer accounts, and a backup was restored and verified ([deployment](docs/deploy_k3s.md)). Not done: TLS, a replicated MongoDB and the 26-case human review of visits.
 
 The [week-6 serving evidence](docs/week06_serving.md) records 12 passing integration tests against a real local MongoDB server with synthetic inputs.
 
 The [weeks 7–15 evidence](docs/serving_evidence.md) records directory imports, concurrency fixes, consistent dashboard filters, and analytics execution.
 It includes local MongoDB/HTTP measurements and a small real AIS integration example.
-Huy's [report contribution](docs/serving_report.md) and [presentation source](docs/serving_presentation.md) state the remaining real-data and deployment requirements.
+Huy's [report contribution](docs/serving_report.md) and [presentation source](docs/serving_presentation.md) are the drafts of 20 November; their status tables list what was done afterwards. The final text is in the [report](docs/report/README.md).
 
 ## Data and design references
 

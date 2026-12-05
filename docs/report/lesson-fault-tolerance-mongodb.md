@@ -1,6 +1,8 @@
-# Lesson: Fault Tolerance (MongoDB and serving)
+# Lesson 12: Never showing a half-published result
 
-Author: Nguyen Quang Huy (serving and analytics). Drafted by Nguyen Xuan Khai from the serving evidence. Evidence: [k3s deployment](../deploy_k3s.md#back-up-and-restore-mongodb), [serving and analytics guide](../serving_analytics_guide.md), [serving evidence](../serving_evidence.md). HDFS and Kafka are covered in the [data fault-tolerance lesson](lesson-fault-tolerance-hdfs-kafka.md).
+Topic: Fault Tolerance (MongoDB and serving).
+
+Author: Nguyen Quang Huy (serving and analytics). Drafted by Nguyen Xuan Khai from the serving evidence. Evidence: [k3s deployment](../deploy_k3s.md#back-up-and-restore-mongodb), [serving and analytics guide](../serving_analytics_guide.md), [serving evidence](../serving_evidence.md). HDFS and Kafka are covered in [Lesson 11](lesson-fault-tolerance-hdfs-kafka.md).
 
 ## Problem Description
 
@@ -61,7 +63,7 @@ A batch rewritten during the read now stays pending. The importer keeps the mark
 
 All 9 content hashes and all 14 index definitions matched. A deliberately damaged archive was rejected before the cluster was contacted. Replacing the MongoDB pod on the same volume kept the full data.
 
-**Disaster recovery plan.** The live database is never overwritten by a restore. After a verified restore, clients are pointed at the recovered database. If every backup is lost, the database can be rebuilt by re-importing the batch artifacts and the update directories: one all-port day takes about 1 s to publish and about 6 minutes for its updates. The artifacts themselves can be rebuilt from the pinned sources (see the data fault-tolerance lesson).
+**Disaster recovery plan.** The live database is never overwritten by a restore. After a verified restore, clients are pointed at the recovered database. If every backup is lost, the database can be rebuilt by re-importing the batch artifacts and the update directories: one all-port day takes about 1 s to publish and about 6 minutes for its updates. The artifacts themselves can be rebuilt from the pinned sources (see [Lesson 11](lesson-fault-tolerance-hdfs-kafka.md)).
 
 ## Key Takeaways
 

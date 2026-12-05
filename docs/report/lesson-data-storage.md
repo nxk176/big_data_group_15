@@ -1,4 +1,6 @@
-# Lesson: Data Storage
+# Lesson 4: One store for each access pattern
+
+Topic: Data Storage.
 
 Author: Do Dang Vu. Evidence: [data and infrastructure guide](../data_infrastructure.md), [k3s deployment](../deploy_k3s.md), [services quickstart](../services_quickstart.md).
 

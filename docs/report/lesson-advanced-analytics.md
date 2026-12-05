@@ -1,4 +1,6 @@
-# Lesson: Advanced Analytics
+# Lesson 13: Which ports behave alike, and how vessels move between them
+
+Topic: Advanced Analytics.
 
 Author: Nguyen Quang Huy (serving and analytics). Drafted by Nguyen Xuan Khai from the analytics evidence. Evidence: [analytics run, 14 days](../evidence/analytics-2024-01-02_15.json), [join comparison](../evidence/joins-2024-01-02_15/results.json), [serving and analytics guide](../serving_analytics_guide.md).
 

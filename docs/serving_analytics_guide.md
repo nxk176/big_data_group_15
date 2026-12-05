@@ -197,7 +197,7 @@ These synthetic numbers come from a generator with port profiles that were set o
 ## Analytics design (week-6 definition)
 
 - **Features per port** (reconciled visits only): median observed span, median absolute deviation of span, censored share, long-gap share, night-arrival share (00–05 UTC), visits per vessel and mean observations per visit. The features are standardized before KMeans.
-- **Usable-sample criteria:** at least 10 ports, each with at least 20 complete (uncensored) reconciled visits. This is the project's method choice, not a course rule. `cluster_ports` refuses to fit below this threshold and never pads its input. With only the two Los Angeles/Long Beach polygons, the real-data gate cannot pass. Before week 8, Vu's coverage audit must either add qualifying ports or the team must agree on a documented alternative experiment.
+- **Usable-sample criteria:** at least 10 ports, each with at least 20 complete (uncensored) reconciled visits. This is the project's method choice, not a course rule. `cluster_ports` refuses to fit below this threshold and never pads its input. With only the two Los Angeles/Long Beach polygons the gate cannot pass. The 14-day all-port run passes it with 133 ports ([results](evidence/analytics-2024-01-02_15.json)).
 - **Evaluation:** silhouette for k ∈ {2, 3, 4} over three seeds, plus pairwise co-membership agreement across seeds (stability). Report the chosen k with its stability. Interpret clusters only for real data with enough samples.
 - **Time series:** daily confirmed arrivals per port with empty calendar days filled, a trailing 7-day baseline that excludes the current day, and |z| ≥ 2 flags. A flag marks something to review; it is not proof of congestion.
 - **Graph:** a directed port-transition graph built from consecutive visits of the same MMSI. Outputs are in/out degree and top edges, plus PageRank and strongly connected components when GraphFrames is available.
@@ -214,6 +214,8 @@ The custom aggregates run inside the JVM. An earlier pandas grouped-aggregate UD
 - **Durability:** connections use majority write and read concerns. Old generations are kept for rollback until a deliberate `drop_generation`, which refuses to drop the active generation or the rollback generation.
 
 ## Limitations and evidence still required
+
+> **Status, 5 December 2026.** This table is the plan as of 20 November. Since then the real-data reconciliation, the 14-day analytics, the restricted MongoDB accounts and the backup and restore drill on k3s were completed. TLS, a MongoDB replica set and the 26-case human review remain open. See the [status table](serving_report.md#remaining-acceptance-work).
 
 | Plan item | Status |
 |---|---|

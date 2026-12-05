@@ -1,4 +1,6 @@
-# Lesson: System Integration
+# Lesson 5: Four components, one Kubernetes node
+
+Topic: System Integration.
 
 Author: Do Dang Vu. Evidence: [k3s deployment](../deploy_k3s.md), [data and infrastructure guide](../data_infrastructure.md).
 

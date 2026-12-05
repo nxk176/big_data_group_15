@@ -4,6 +4,8 @@ Owner: Nguyen Quang Huy (20235505). Document date: 20 November 2026.
 
 This source supplies Huy's component sections for the team report. It describes implemented behavior, recorded experiments, and remaining evidence. It does not certify the complete team report or completion of weeks 7–15.
 
+> **Status, 5 December 2026.** This is the draft of 20 November. The final text of these sections is in the [team report](report/README.md): lessons 9, 10, 12 and 13, and the architecture and implementation sections. The [status table](#remaining-acceptance-work) at the end lists what was done after this draft.
+
 HarborTrace reconstructs observed vessel presence from Automatic Identification System (AIS) positions. A visit describes observations inside a port area, with uncertainty about entry and exit. It does not establish a verified port call, berth occupancy, or congestion.
 
 ## Scope and evidence
@@ -163,14 +165,16 @@ Separate implemented safeguards from deployed controls. Read-only behavior needs
 
 ## Remaining acceptance work
 
-| Requirement | Evidence still needed |
-|---|---|
-| Joint integration gate | Import larger real engine artifacts and reconcile complete dashboard counts with Khai and Vu |
-| Real analytics | Sufficient real port coverage, complete-visit counts, and documented interpretation or an agreed alternative experiment |
-| Deployment | Remote service configuration, TLS/HTTPS, restricted accounts, and access tests |
-| Operational recovery | Deployed process termination, database restart, backup restoration, and cluster recovery |
-| Human evaluation | Recorded review of 26 cases and disagreement resolution |
-| Peer review | Independent review with findings and responses |
-| Team submission | Assemble component sections and slides, reconcile shared results, and review the complete report and deck |
+Status on 5 December 2026 of the items this draft left open:
 
-These items remain acceptance conditions after the local component work. The [presentation source](serving_presentation.md) supplies Huy's slides for assembly into the team deck. AI assistants supported implementation and writing. Huy remains responsible for reviewing, explaining, and disclosing that assistance under course policy.
+| Item | Status | Evidence |
+|---|---|---|
+| Joint integration gate | Done. The 1 January all-port batch (20,487 visits, 204 ports) gave equal counts in MongoDB, the manifest and the dashboard API. On 3 December one day ran end to end on k3s, through Kafka to MongoDB, with the same visits hash as locally | [serving evidence](serving_evidence.md#real-ais-trial-for-all-ports-on-1-january-2024), [architecture](report/02-architecture.md) |
+| Real analytics | Done on 14 days, every port: 133 ports passed the sample gate, KMeans selected k = 4 (silhouette 0.506); the transition graph has 247 ports and 1,570 port pairs | [analytics results](evidence/analytics-2024-01-02_15.json), [Lesson 13](report/lesson-advanced-analytics.md) |
+| Deployment | Partly done. Separate admin, writer and reader accounts on k3s, with refused writes tested. TLS and HTTPS are not configured | [deployment](deploy_k3s.md), [Lesson 10](report/lesson-security-governance.md) |
+| Operational recovery | Partly done. Backup and restore drill (36,552 documents, hashes and indexes equal), damaged archive refused, MongoDB pod replaced on the same volume. No replica set, so no automatic failover | [deployment](deploy_k3s.md#back-up-and-restore-mongodb), [Lesson 12](report/lesson-fault-tolerance-mongodb.md) |
+| Human evaluation | Not done. The 26-case review of visits was not carried out | |
+| Peer review | Not done as a separate activity. Changes were merged through pull requests | Git history |
+| Team submission | Report sections and thirteen lessons are in `docs/report/`; the deck is assembled outside the repository | [team report](report/README.md) |
+
+AI assistants supported implementation and writing. Huy remains responsible for reviewing, explaining, and disclosing that assistance under course policy.

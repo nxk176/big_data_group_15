@@ -2,6 +2,8 @@
 
 Owner: Nguyen Quang Huy (20235505). Prepared: 20 November 2026.
 
+> **Status, 5 December 2026.** This is the draft of 20 November; the team deck replaces it. Slide 8 below lists what was done afterwards.
+
 This Markdown source provides eight component slides for assembly into the team deck. It is not a completed team deck or evidence that the full report passed review. Speaker notes expand the concise slide text. Use the [current evidence record](serving_evidence.md) for final commands and measured results.
 
 ## Slide 1: From engine output to a reviewable view
@@ -110,13 +112,12 @@ Majority read and write concerns do not create replicas on a standalone server. 
 
 Sources: [security lesson](serving_report.md#security-and-governance), [current evidence](serving_evidence.md).
 
-## Slide 8: What remains before team acceptance
+## Slide 8: What was done after this draft (status on 5 December 2026)
 
-- Reconcile larger real engine artifacts and dashboard totals jointly.
-- Obtain qualifying real analytical samples or document an alternative.
-- Test deployed accounts, transport security, monitoring, and recovery.
-- Complete the 26-case human review and independent peer review.
-- Assemble and review the full team report and deck.
+- Joint reconciliation on real data: 20,487 all-port visits equal in MongoDB, manifest and API; one day end to end on k3s.
+- Real analytics on 14 days: 133 ports clustered (k = 4, silhouette 0.506), transition graph of 247 ports.
+- Deployed accounts tested on k3s; backup restored and verified (36,552 documents).
+- Still open: TLS, a MongoDB replica set, the 26-case human review.
 
 Speaker notes:
 

@@ -1,4 +1,6 @@
-# Lesson: Scaling
+# Lesson 8: From two ports and one day to every port and fourteen days
+
+Topic: Scaling.
 
 Author: Nguyen Xuan Khai. Evidence: [processing engine guide](../processing_engine.md) (scaling experiment, throughput, fourteen days, standalone master), [k3s deployment](../deploy_k3s.md).
 
