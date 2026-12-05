@@ -40,6 +40,21 @@ def test_synthetic_generator_is_deterministic_and_labelled(synthetic):
     assert all(v["port_id"].startswith("SYN") and v["mmsi"].startswith("99") for v in synthetic)
 
 
+def test_dashboard_executes_port_ranking_on_the_selected_artifact(spark):
+    from dashboard.spark_query import PortRanking
+    artifact = load_artifact(FIXTURES / "generation_a")
+    ranking = PortRanking(spark, FIXTURES / "generation_a", artifact.manifest)
+    for query_status in ("all", "candidate", "reconciled"):
+        result = ranking.run(query_status)
+        expected = [v for v in artifact.visits if query_status in ("all", v["status"])]
+        assert result["input_rows"] == len(artifact.visits)
+        assert result["run_id"] == artifact.manifest["run_id"] and result["synthetic"]
+        assert result["application_id"] == spark.sparkContext.applicationId
+        assert sum(p["visits"] for p in result["ports"]) == len(expected)
+        for port in result["ports"]:
+            assert port["vessels"] == len({v["mmsi"] for v in expected if v["port_id"] == port["port_id"]})
+
+
 def test_window_features_match_python(enriched, synthetic):
     vessel = sorted((v for v in synthetic if v["mmsi"] == synthetic[0]["mmsi"]),
                     key=lambda v: (v["first_inside"], v["port_id"]))
