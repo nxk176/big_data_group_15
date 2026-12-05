@@ -13,7 +13,7 @@ It publishes them to MongoDB for the dashboard and for analytics. A wrong record
 
 Correct totals alone prove little. A visit can have the right count but a wrong identity, an exit before its entry, a span that does not match its timestamps, or a censoring flag that contradicts a null bound.
 
-The lecturer's subtopics are validation, and unit, integration and performance testing. Our tests had to answer three questions:
+Our tests had to answer three questions:
 
 - Is every published record internally consistent and traceable to its source?
 - Do retries, races and crashes leave the database correct?

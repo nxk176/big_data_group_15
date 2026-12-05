@@ -10,7 +10,7 @@ The engine's long runs (the 14-day stream ran for about 1 h 46 min, and its repl
 - A stream that is merely slow and one that is stuck look the same from outside.
 - A provisional visit that differs from batch can be an engine bug or expected behaviour (later data, an exit not yet confirmed). Hundreds of thousands of visits cannot be checked by eye.
 
-The lecturer's subtopics were metrics, alerts, log aggregation and root-cause analysis. We needed all four for runs that may crash, on a machine without a monitoring stack.
+Each of these had to be visible after the fact, on a machine without a monitoring stack: numbers that survive a crash, a warning when progress stops, logs from every process in one place, and a way to explain each difference.
 
 ## Approaches Tried
 

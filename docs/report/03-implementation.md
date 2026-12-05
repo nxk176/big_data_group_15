@@ -46,7 +46,7 @@ Configuration is passed by environment variables and command-line flags, never h
 
 ## 3.3 Deployment strategy
 
-The target is **Kubernetes on one node** (k3s), chosen because the course discourages Docker alone and no cloud resources were bought. Deployment is scripted from an empty machine:
+The target is **Kubernetes on one node** (k3s): the same objects a multi-node cluster uses (pods, services, secrets, volumes, a scheduler that launches Spark executors), on the one laptop we had, without buying cloud resources. Deployment is scripted from an empty machine:
 
 1. `deploy/k3s/install-k3s.sh` installs k3s and copies the kubeconfig.
 2. `deploy/native/hdfs-install.sh` and `HARBORTRACE_DATANODES=2 deploy/native/hdfs-start.sh --init-empty` start HDFS with two DataNodes. HDFS runs natively, because its DataNodes register by address and must be reachable at the same address from pods and from the node.

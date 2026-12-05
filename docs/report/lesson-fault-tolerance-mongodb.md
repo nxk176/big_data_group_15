@@ -11,7 +11,7 @@ The serving layer must survive four kinds of failure without showing users a wro
 - a streaming import retried after Spark rewrote a batch;
 - loss of the database itself.
 
-The lecturer's subtopics are failure recovery, replication, backup and disaster recovery. A batch import writes tens of thousands of visits: 20,487 for one all-port day and 276,691 for fourteen days. Overwriting the visible collection in place would show a mix of old and new visits while it runs, and a crash would leave that mix behind.
+A batch import writes tens of thousands of visits: 20,487 for one all-port day and 276,691 for fourteen days. Overwriting the visible collection in place would show a mix of old and new visits while it runs, and a crash would leave that mix behind.
 
 ## Approaches Tried
 
