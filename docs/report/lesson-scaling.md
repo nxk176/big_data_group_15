@@ -11,7 +11,7 @@ The project started with one day and two ports: 235,713 observations and 370 vis
 
 The hardware was one Windows laptop. WSL 2 got 7.8 GB of memory and up to 8 Spark cores, with the data on a second drive. Kubernetes was a single-node k3s cluster on the same machine. No cloud resources were bought.
 
-The lecturer's subtopics are horizontal against vertical scaling, auto-scaling, resource planning and cost optimization. We had to answer them honestly for a system that runs on one physical machine.
+Two questions followed. What limits one machine at this size? And what would actually change with more machines, automatic scaling or rented capacity, and at what cost?
 
 ## Approaches Tried
 

@@ -4,7 +4,7 @@ Author: Nguyen Quang Huy (serving and analytics). Drafted by Nguyen Xuan Khai fr
 
 ## Problem Description
 
-Beyond showing visits, the project had to use Spark for advanced analytics. The lecturer lists machine learning (MLlib), graph processing (GraphFrames), statistical computations and time-series analysis, plus window functions, pivot/unpivot, custom aggregates and join optimization.
+The visit table says where each vessel stayed and for how long. It does not say how ports differ from each other, how vessels move between them, or which days were unusual.
 
 The analytic questions were:
 

@@ -6,7 +6,7 @@ Author: Nguyen Xuan Khai. Evidence: [processing engine guide](../processing_engi
 
 The first all-port stream of one day took **31 min 26 s for 46 of its 49 microbatches**. The batch run of the same day took 61 s, so streaming was about 30 times slower. At that speed the 14-day stream (98.7 million messages, 672 microbatches) would have taken about 8 hours on the laptop. Batch time grew with the boundary layer too, because every observation was fed to one machine per port.
 
-The goal was to find the real bottlenecks, remove them without changing any output, and pick the resource settings (cores, partitions, state store, memory) from measurements rather than defaults. The lecturer's four subtopics were caching, query optimization, resource allocation and bottlenecks.
+The goal was to find the real bottlenecks, remove them without changing any output, and pick the resource settings (cores, partitions, state store, memory) from measurements rather than defaults.
 
 ## Approaches Tried
 

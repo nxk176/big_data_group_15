@@ -10,7 +10,7 @@ The serving layer holds every published visit and decides which result users see
 - only the importer can publish, and every publication is traceable to its input;
 - passwords never appear in the repository, in logs or in process listings.
 
-The lecturer's subtopics are access control, encryption, audit logging and compliance. Our first version ran MongoDB on the loopback interface without authentication. It relied on the application to behave, which is not access control.
+Our first version ran MongoDB on the loopback interface without authentication. Any local process could write, so "the dashboard is read-only" was only a promise in our code.
 
 ## Approaches Tried
 
