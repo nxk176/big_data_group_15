@@ -1,4 +1,6 @@
-# Lesson: Data Ingestion
+# Lesson 1: Every source row accounted for
+
+Topic: Data Ingestion.
 
 Author: Do Dang Vu. Evidence: [data and infrastructure guide](../data_infrastructure.md), [week-five ingestion](../week05_ingestion.md), [k3s deployment](../deploy_k3s.md).
 

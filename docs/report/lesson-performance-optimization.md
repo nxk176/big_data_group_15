@@ -1,4 +1,6 @@
-# Lesson: Performance Optimization
+# Lesson 6: A stream 30 times slower than batch
+
+Topic: Performance Optimization.
 
 Author: Nguyen Xuan Khai. Evidence: [processing engine guide](../processing_engine.md#streaming-throughput-20-november-2026-real-data-sample) (streaming throughput, scaling experiment, fourteen days).
 
@@ -18,7 +20,7 @@ All timings below use one fixed sample: the first 8 half-hour replay files of 1 
 | Profiling the per-vessel state function outside Spark with `cProfile`, on the real replay files | Most time was in a pure-Python SHA-256, whose state was copied for every update to keep `source_digest` resumable |
 | RocksDB state store instead of the default in-memory store | 99 s against 93–97 s at `local[4]`; 70 s at `local[8]`, 16 partitions. Not faster, and its checkpoint was 40% larger (415 MB against 300 MB) |
 | Partition count 4, 8 or 16 | 96, 93–97 and 89 s: within run-to-run noise |
-| `persist()` of intermediate results in the data component's preparation | Failed after 6.7 hours with `OutOfMemoryError` at 15 days. Staging to Parquet ran in 21 minutes (see [Data Ingestion](lesson-data-ingestion.md)) |
+| `persist()` of intermediate results in the data component's preparation | Failed after 6.7 hours with `OutOfMemoryError` at 15 days. Staging to Parquet ran in 21 minutes (see [Lesson 1](lesson-data-ingestion.md)) |
 
 ## Final Solution
 

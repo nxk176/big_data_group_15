@@ -1,4 +1,6 @@
-# Lesson: Stream Processing
+# Lesson 3: Provisional visits from late and repeated messages
+
+Topic: Stream Processing.
 
 Author: Nguyen Xuan Khai. Evidence: [processing engine guide](../processing_engine.md) (streaming, late arrivals, killed job, fourteen days, delivery guarantees), [k3s deployment](../deploy_k3s.md).
 

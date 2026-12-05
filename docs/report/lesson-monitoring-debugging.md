@@ -1,6 +1,8 @@
-# Lesson: Monitoring & Debugging
+# Lesson 7: A driver that died after its last batch
 
-Author: Nguyen Xuan Khai. Evidence: [processing engine guide](../processing_engine.md#monitoring) (monitoring, fourteen days, throughput), [k3s deployment](../deploy_k3s.md). Service-side health and audit (MongoDB, dashboard `/healthz`) are in the serving lessons.
+Topic: Monitoring & Debugging.
+
+Author: Nguyen Xuan Khai. Evidence: [processing engine guide](../processing_engine.md#monitoring) (monitoring, fourteen days, throughput), [k3s deployment](../deploy_k3s.md). Service-side health and audit (MongoDB, dashboard `/healthz`) are in [Lesson 9](lesson-data-quality-testing.md) and [Lesson 12](lesson-fault-tolerance-mongodb.md).
 
 ## Problem Description
 
@@ -54,7 +56,7 @@ Each limit can be changed with `--threshold NAME=VALUE`. A critical alert makes 
 | Symptom | How it was traced | Cause and fix |
 |---|---|---|
 | 14-day stream driver ran out of memory after the last commit | All 672 commits were present, so the failure came after the query | The report built a list of 4.6 million updates. Fixed with `iter_updates`, one microbatch at a time: 3.4 GB peak, 6 min |
-| All-port stream 30 times slower than batch | `cProfile` on the state function, then the Spark plan of the sink | Pure-Python SHA-256 plus `coalesce(1)` serializing the state step. Fixed: 305 s → 93–97 s on the same sample (see [Performance Optimization](lesson-performance-optimization.md)) |
+| All-port stream 30 times slower than batch | `cProfile` on the state function, then the Spark plan of the sink | Pure-Python SHA-256 plus `coalesce(1)` serializing the state step. Fixed: 305 s → 93–97 s on the same sample (see [Lesson 6](lesson-performance-optimization.md)) |
 | Streaming differs from batch | Every batch visit classified by a rule into an explained class | 222,628 identical; 47,384 end flag, 6,506 later data, 110 start later, 63 exit pending; **0 unexplained** |
 | 14-day two-port parity: 17 visits differ | Field-by-field diff of the 17 | Only context fields differ: the all-port data shows the vessel's next position outside the region. Expected |
 | Replay preparation produced 671 files, not 672 | Count of canonical observations per half-hour | The source has no observation on 12 Jan 10:30–11:00 UTC (7,113 in the half-hour before, against about 150,000 normally): a gap in the source, not in our code |
@@ -66,4 +68,4 @@ Each limit can be changed with `--threshold NAME=VALUE`. A critical alert makes 
 - **Thresholds need context.** Use ratios for late and invalid messages, and treat "no commit while a batch is planned" as the critical stall signal. One slow batch is only a warning.
 - **Classify differences.** Turn "different" into named, explainable classes and drive "unexplained" to zero. That converted a 276,691-visit comparison into one number to check.
 - **Check counts before suspecting code.** The 12 January gap and the 17 parity differences were real data effects.
-- **Limits.** There is no push notification (an alert is a printed line, an event and an exit status), no dashboard for these figures, and no executor-level metrics beyond the Spark UI. Infrastructure monitoring (HDFS `fsck`, Kafka accounting) is in the data and infrastructure lessons.
+- **Limits.** There is no push notification (an alert is a printed line, an event and an exit status), no dashboard for these figures, and no executor-level metrics beyond the Spark UI. Infrastructure monitoring (HDFS `fsck`, Kafka accounting) is in [Lesson 1](lesson-data-ingestion.md) and [Lesson 11](lesson-fault-tolerance-hdfs-kafka.md).
