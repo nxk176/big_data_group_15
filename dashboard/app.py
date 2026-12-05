@@ -2,9 +2,13 @@
 
 Pages and endpoints (all GET):
 
-    /                  filters (port, UTC date range, status), summary, hourly chart,
+    /                  recorded processing run, historical AIS replay and port atlas
+    /results           filters (port, UTC date range, status), summary, hourly chart,
                        reconciled visits with uncertainty/provenance, provisional section
     /api/generation    active generation metadata
+    /api/pipeline      recorded all-ports run and the separate late-arrival experiment
+    /api/spark/ports   run the port ranking on the batch selected with --spark-artifact
+    /api/sample-visit  compute a visit from the two map reports with an optional confirm_minutes
     /api/visits        visits for the filter (JSON)
     /api/summary       counts by port and status
     /api/hourly        hourly aggregates
@@ -28,20 +32,28 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlencode
 
+from dashboard import station
 from harbortrace.serving import METRICS, VISITS, Reader, ValidationError, VisitQuery, health, hourly_aggregates
+from harbortrace.visits import Rules
 
 LOG = logging.getLogger("harbortrace.dashboard")
 STYLE = """
-:root{--bg:#f7f8fa;--fg:#1d2330;--muted:#5b6475;--card:#fff;--line:#d9dde5;--accent:#1f6feb;--warn:#9a6700;--bad:#b42318}
-@media (prefers-color-scheme:dark){:root{--bg:#11151c;--fg:#e6e9ef;--muted:#9aa3b2;--card:#181d26;--line:#2a313d;--accent:#58a6ff;--warn:#d29922;--bad:#f85149}}
+:root{color-scheme:light dark;--bg:#f6f5ef;--fg:#19212c;--muted:#515e64;--card:#fcfbf6;--line:#bfcbc3;--accent:#176567;--warn:#a33c20;--bad:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#171d29;--fg:#f3f4ed;--muted:#b2bcbf;--card:#202b35;--line:#394850;--accent:#9ad6cf;--warn:#ff895d;--bad:#ff895d}}
+*{box-sizing:border-box}a{color:var(--accent);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-main{max-width:1200px;margin:0 auto;padding:16px}
-h1{font-size:20px;margin:0 0 4px} h2{font-size:16px;margin:24px 0 8px}
-.muted{color:var(--muted)} .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
+main{max-width:1440px;margin:0 auto;padding:0 clamp(14px,3vw,44px) 32px}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;border-bottom:2px solid var(--fg);padding:14px 0}
+nav strong{margin-right:auto;display:flex;align-items:center;gap:6px;font:700 19px ui-monospace,monospace}
+nav a{color:var(--fg);font-weight:650;text-decoration:none}nav [aria-current]{background:var(--fg);color:var(--bg);padding:6px 10px}
+nav a:hover{text-decoration:underline}h1{font-size:clamp(30px,4vw,52px);letter-spacing:-.05em;margin:22px 0 4px}h2{font-size:21px;letter-spacing:-.035em;margin:24px 0 8px}
+.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);padding:12px;margin:8px 0}
+.totals{font-size:16px;margin:18px 0 5px}.totals strong{color:var(--accent)}details>summary{cursor:pointer;color:var(--accent);font-weight:600}
 .banner{border-left:4px solid var(--warn)} .bad{color:var(--bad)}
 form{display:flex;flex-wrap:wrap;gap:8px;align-items:end} label{display:flex;flex-direction:column;font-size:12px;color:var(--muted)}
 input,select,button{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--fg)}
-button{background:var(--accent);color:#fff;border:0;padding:6px 12px}
+button{background:var(--fg);color:var(--bg);border:0;padding:7px 14px;cursor:pointer}form select,form input{max-width:100%;min-height:35px}form label{max-width:100%}
 .scroll{overflow-x:auto} table{border-collapse:collapse;width:100%} th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
 th{font-size:12px;color:var(--muted)} .tag{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 6px;margin:1px;font-size:11px}
 .tag.c{border-color:var(--warn);color:var(--warn)} .bar{fill:var(--accent)} .axis{fill:var(--muted);font-size:10px}
@@ -103,11 +115,12 @@ def _query(params: dict) -> VisitQuery:
 
 
 class Dashboard:
-    def __init__(self, db, *, token: str | None = None, thresholds: dict | None = None):
+    def __init__(self, db, *, token: str | None = None, thresholds: dict | None = None, ranking=None):
         self.db = db
         self.reader = Reader(db)
         self.token = token if token is not None else os.environ.get("HARBORTRACE_DASHBOARD_TOKEN")
         self.thresholds = thresholds
+        self.ranking = ranking
 
     # ------------------------------------------------------------------ WSGI
     def __call__(self, environ, start_response):
@@ -134,7 +147,8 @@ class Dashboard:
         METRICS.observe("http_request", elapsed)
         LOG.info(json.dumps({"path": path, "status": int(status.split()[0]), "ms": round(elapsed * 1000, 2)}))
         headers += [("X-Content-Type-Options", "nosniff"), ("Cache-Control", "no-store"),
-                    ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'"),
+                    ("Content-Security-Policy", "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                                "img-src 'self'; base-uri 'none'; form-action 'self'"),
                     ("Content-Length", str(len(body)))]
         start_response(status, headers)
         return [body]
@@ -150,12 +164,36 @@ class Dashboard:
         return status, [("Content-Type", "application/json")], json.dumps(payload, default=str, indent=2).encode()
 
     def _route(self, path: str, params: dict):
+        if path.startswith("/assets/"):
+            name = path.removeprefix("/assets/")
+            if name not in station.STATIC_TYPES:
+                return self._json("404 Not Found", {"error": "not found"})
+            return "200 OK", [("Content-Type", station.STATIC_TYPES[name] + "; charset=utf-8")], station.asset(name)
         if path == "/healthz":
             report = health(self.db, thresholds=self.thresholds)
             code = "503 Service Unavailable" if report["status"] in ("critical", "down") else "200 OK"
             return self._json(code, report)
         if path == "/metrics":
             return "200 OK", [("Content-Type", "text/plain; version=0.0.4")], METRICS.prometheus().encode()
+        if path == "/api/pipeline":
+            return self._json("200 OK", station.pipeline_evidence())
+        if path == "/api/spark/ports":
+            if self.ranking is None:
+                return self._json("503 Service Unavailable", {"error": "No Spark artifact is open on this server"})
+            values = params.get("status", ["all"])
+            if len(values) != 1:
+                raise ValidationError("Choose one visit status")
+            return self._json("200 OK", self.ranking.run(values[0]))
+        if path == "/api/sample-visit":
+            values = params.get("confirm_minutes", [Rules().confirm_minutes])
+            message = "confirm_minutes must be one whole number from 1 to 30"
+            try:
+                minutes = int(values[0])
+            except ValueError as error:
+                raise ValidationError(message) from error
+            if len(values) != 1 or not 1 <= minutes <= 30:
+                raise ValidationError(message)
+            return self._json("200 OK", station.sample_visit(minutes))
         generation = self.reader.active_generation()
         generation_id = generation["_id"] if generation else None
         if path == "/api/generation":
@@ -171,7 +209,12 @@ class Dashboard:
             return self._json("200 OK", self._hourly(query, generation_id) if generation_id else [])
         if path == "/api/provisional":
             return self._json("200 OK", self.reader.provisional_for_generation(query, generation))
-        if path == "/":
+        result_filters = {"port", "start", "end", "status", "mmsi", "limit"}
+        if path == "/" and result_filters.isdisjoint(params):
+            rows = self.reader.summary(query, generation_id)["by_port_status"] if generation_id else []
+            page = station.render(generation, rows, self.ranking.info if self.ranking is not None else None)
+            return "200 OK", [("Content-Type", "text/html; charset=utf-8")], page.encode()
+        if path in ("/results", "/"):
             page = self._page(generation, query, params)
             return "200 OK", [("Content-Type", "text/html; charset=utf-8")], page.encode()
         return self._json("404 Not Found", {"error": "not found"})
@@ -180,10 +223,13 @@ class Dashboard:
     def _page(self, generation, query: VisitQuery, params: dict) -> str:
         parts = [f"<!doctype html><html lang='en'><head><meta charset='utf-8'>"
                  f"<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                 f"<title>HarborTrace Dashboard</title><style>{STYLE}</style></head><body><main>",
-                 "<h1>HarborTrace observed port presence</h1>",
-                 "<p class='muted'>Observed-presence periods reconstructed from AIS positions. "
-                 "They are not verified port calls, berth occupancy or congestion measures.</p>"]
+                 f"<link rel='icon' type='image/svg+xml' href='/assets/beacon.svg'>"
+                 f"<title>HarborTrace · Visit records</title><style>{STYLE}</style></head><body><main>",
+                 "<nav aria-label='Dashboard views'><strong><img src='/assets/beacon.svg' width='23' height='23' alt=''>HarborTrace</strong>"
+                 "<a href='/#pipeline'>Pipeline</a><a href='/#map'>Harbor map</a><a href='/#ports'>Port atlas</a>"
+                 "<a href='/results' aria-current='page'>Visit records</a></nav>",
+                 "<h1>Visit records</h1><p class='muted'>Each record groups a vessel’s observed positions inside a port. "
+                 "Filter the published batch by port, date, status or vessel ID.</p>"]
         if generation is None:
             parts.append("<div class='card banner'><strong>No published results yet.</strong> "
                          "Import a completed batch artifact with <code>scripts/serving_import.py</code>.</div>")
@@ -227,18 +273,20 @@ class Dashboard:
             return _e((params.get(name) or [""])[0])
         port_value = (params.get("port") or [""])[0]
         ports = sorted(self.db[VISITS].distinct("port_id", {"generation_id": generation_id}))
-        options = "".join(f"<option value='{_e(p)}'{' selected' if p == port_value else ''}>{_e(p)}</option>"
-                          for p in ports)
+        names = station.port_names()
+        options = "".join(f"<option value='{_e(p)}'{' selected' if p == port_value else ''}>"
+                          f"{_e(names[p]) + ' · ' if p in names else ''}{_e(p)}</option>"
+                          for p in sorted(ports, key=lambda p: names.get(p, p)))
         status_value = (params.get("status") or [""])[0]
         statuses = "".join(f"<option value='{s}'{' selected' if s == status_value else ''}>{s}</option>"
                            for s in ("reconciled", "candidate"))
-        return ("<form method='get' class='card'>"
+        return ("<form method='get' action='/results' class='card'>"
                 f"<label>Port<select name='port'><option value=''>All</option>{options}</select></label>"
                 f"<label>From (UTC date)<input type='date' name='start' value='{value('start')}'></label>"
                 f"<label>To (UTC date, inclusive)<input type='date' name='end' value='{value('end')}'></label>"
                 f"<label>Status<select name='status'><option value=''>All</option>{statuses}</select></label>"
-                f"<label>MMSI<input name='mmsi' value='{value('mmsi')}' size='10'></label>"
-                "<button type='submit'>Apply</button></form>")
+                f"<label>Vessel ID (MMSI)<input name='mmsi' value='{value('mmsi')}' size='10'></label>"
+                "<button type='submit'>Apply</button><a href='/results'>Clear filters</a></form>")
 
     @staticmethod
     def _summary_section(summary: dict) -> str:
@@ -249,10 +297,14 @@ class Dashboard:
             f"<tr><td>{_e(r['port_id'])}</td><td>{_e(r['status'])}</td><td>{r['visits']}</td>"
             f"<td>{r['observations']}</td><td>{r['left_censored']}</td><td>{r['right_censored']}</td>"
             f"<td>{r['span_seconds'] / 3600:.1f}</td></tr>" for r in rows)
-        return ("<h2>Summary</h2><div class='card scroll'><table><tr><th>Port</th><th>Status</th><th>Visits</th>"
+        count = sum(row["visits"] for row in rows)
+        ports = len({row["port_id"] for row in rows})
+        return (f"<p class='totals'><strong>{count:,} matching {'visit' if count == 1 else 'visits'}</strong>"
+                f" across {ports:,} {'port' if ports == 1 else 'ports'}.</p>"
+                "<details class='card'><summary>Summary by port and status</summary><div class='scroll'><table><tr><th>Port</th><th>Status</th><th>Visits</th>"
                 "<th>Observations</th><th>Entry unknown (left-censored)</th><th>Exit unknown (right-censored)</th>"
                 f"<th>Observed span total (h)</th></tr>{body}</table>"
-                "<p class='muted'>Candidate visits did not meet the confirmation rule and are counted separately.</p></div>")
+                "<p class='muted'>Candidate visits did not meet the confirmation rule and are counted separately.</p></div></details>")
 
     @staticmethod
     def _hourly_section(hourly: list[dict], query: VisitQuery) -> str:
@@ -312,7 +364,8 @@ class Dashboard:
         result = self.reader.provisional_for_generation(query, generation)
         header = "<h2>Provisional (streaming) results</h2>"
         if not result["cohorts"]:
-            return header + "<div class='card'>No provisional updates received.</div>"
+            return (header + "<div class='card'>No provisional updates received. "
+                    "<a href='/#pipeline'>Explore the recorded streaming run</a>.</div>")
         if not result["visits"]:
             coverage = " The active batch supersedes stream visits with a matching ID." if generation else ""
             return header + f"<div class='card'>No provisional visits match these filters.{coverage}</div>"
@@ -322,7 +375,7 @@ class Dashboard:
             f"<td>{_t(v['first_inside'])}</td><td>{_t(v['last_inside'])}</td><td>{_e(v['cohort_id'])}#{v['seq']}</td></tr>"
             for v in result["visits"])
         return (header + "<div class='card scroll banner'><p><strong>Provisional:</strong> these rows may be revised or "
-                f"removed by later updates or by the next batch generation. Cohorts: {cohorts}.</p>"
+                f"removed by later stream updates. Cohorts: {cohorts}.</p>"
                 "<table><tr><th>MMSI</th><th>Port</th><th>Status</th><th>First inside</th><th>Last inside</th>"
                 f"<th>Cohort / seq</th></tr>{body}</table></div>")
 

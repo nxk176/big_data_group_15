@@ -28,6 +28,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field, fields
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from threading import Lock
 from typing import Any, Iterable
 
 from .contracts import CONTRACT_VERSION, Visit, digest
@@ -326,17 +327,23 @@ class Metrics:
     timings: dict[str, _TimingSummary] = field(default_factory=lambda: defaultdict(_TimingSummary))
     gauges: dict[str, float] = field(default_factory=dict)
 
+    def __post_init__(self):
+        self._lock = Lock()
+
     def incr(self, name: str, value: int = 1):
-        self.counters[name] += value
+        with self._lock:
+            self.counters[name] += value
 
     def observe(self, name: str, seconds: float):
-        summary = self.timings[name]
-        summary.max_seconds = max(summary.max_seconds, seconds) if summary.count else seconds
-        summary.count += 1
-        summary.total_seconds += seconds
+        with self._lock:
+            summary = self.timings[name]
+            summary.max_seconds = max(summary.max_seconds, seconds) if summary.count else seconds
+            summary.count += 1
+            summary.total_seconds += seconds
 
     def gauge(self, name: str, value: float):
-        self.gauges[name] = value
+        with self._lock:
+            self.gauges[name] = value
 
     def timer(self, name: str):
         metrics = self
@@ -352,23 +359,25 @@ class Metrics:
         return _Timer()
 
     def snapshot(self) -> dict:
-        return {
-            "counters": dict(sorted(self.counters.items())),
-            "gauges": dict(sorted(self.gauges.items())),
-            "timings": {name: {"count": v.count, "max_seconds": v.max_seconds,
-                               "total_seconds": v.total_seconds}
-                        for name, v in sorted(self.timings.items()) if v.count},
-        }
+        with self._lock:
+            return {
+                "counters": dict(sorted(self.counters.items())),
+                "gauges": dict(sorted(self.gauges.items())),
+                "timings": {name: {"count": v.count, "max_seconds": v.max_seconds,
+                                   "total_seconds": v.total_seconds}
+                            for name, v in sorted(self.timings.items()) if v.count},
+            }
 
     def prometheus(self) -> str:
+        snapshot = self.snapshot()
         lines = []
-        for name, value in sorted(self.counters.items()):
+        for name, value in snapshot["counters"].items():
             lines.append(f"harbortrace_{name}_total {value}")
-        for name, value in sorted(self.gauges.items()):
+        for name, value in snapshot["gauges"].items():
             lines.append(f"harbortrace_{name} {value}")
-        for name, summary in sorted(self.timings.items()):
-            lines.append(f"harbortrace_{name}_seconds_count {summary.count}")
-            lines.append(f"harbortrace_{name}_seconds_sum {summary.total_seconds:.6f}")
+        for name, summary in snapshot["timings"].items():
+            lines.append(f"harbortrace_{name}_seconds_count {summary['count']}")
+            lines.append(f"harbortrace_{name}_seconds_sum {summary['total_seconds']:.6f}")
         return "\n".join(lines) + "\n"
 
 

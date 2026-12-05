@@ -62,7 +62,7 @@ The stream is about 8.7 times more expensive for history. The late-arrival exper
 | Engine monitoring | `monitoring.py`, `engine_monitor.py` | Progress, threshold alerts, Kafka lag and log summary from checkpoint and metrics files | Khai |
 | Serving store | MongoDB 7 with authentication | Immutable generations (`loading` → `complete` → active pointer, lease with fencing token), provisional cohorts, audit log | Huy |
 | Update importer | `update_import.py` | Applies stream update directories in order, idempotently, with a receipt per batch | Huy |
-| Dashboard | WSGI app (`dashboard/app.py`) with a read-only MongoDB user | Visits, hourly chart, provisional section, uncertainty; `/healthz` and `/metrics` | Huy |
+| Dashboard | WSGI app (`dashboard/app.py`, `station.py`) with a read-only MongoDB user | Pipeline page with harbor map and port atlas (`/`); filtered visit records, hourly chart, provisional section and uncertainty (`/results`); `/healthz` and `/metrics` | Huy |
 | Analytics | Spark SQL, MLlib, GraphFrames (`analytics.py`) | Window functions, pivot/unpivot, UDF, join strategies, time series, KMeans on port profiles, port-transition graph | Huy |
 | Orchestration | k3s (single-node Kubernetes) | Runs MongoDB, Kafka, the dashboard and every Spark job as pods | Vu |
 
