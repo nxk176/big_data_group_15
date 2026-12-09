@@ -44,7 +44,7 @@ start_owned() {
     fi
   fi
   for port in $ports; do
-    if (echo >"/dev/tcp/127.0.0.1/$port") >/dev/null 2>&1; then
+    if timeout 2 bash -c "echo >/dev/tcp/127.0.0.1/$port" >/dev/null 2>&1; then
       echo "Port $port is occupied; refusing to start $label" >&2
       exit 1
     fi
