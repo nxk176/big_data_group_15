@@ -39,7 +39,7 @@ if [[ -f "$pid_file" ]]; then
   fi
 fi
 for port in 9092 9093; do
-  if (echo >"/dev/tcp/127.0.0.1/$port") >/dev/null 2>&1; then
+  if timeout 2 bash -c "echo >/dev/tcp/127.0.0.1/$port" >/dev/null 2>&1; then
     echo "Port $port is occupied; refusing to start kafka" >&2
     exit 1
   fi
