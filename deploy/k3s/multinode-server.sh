@@ -32,10 +32,10 @@ tls-san:
 flannel-iface: $iface
 CONFIG
 if ! sudo cmp -s "$config" /etc/rancher/k3s/config.yaml 2>/dev/null; then
-  if sudo test -f /etc/rancher/k3s/config.yaml; then
+  if sudo test -f /etc/rancher/k3s/config.yaml && ! sudo test -f /etc/rancher/k3s/config.yaml.before-multinode; then  # keep the first backup
     sudo cp /etc/rancher/k3s/config.yaml "/etc/rancher/k3s/config.yaml.before-multinode"
   fi
-  sudo install -m 600 "$config" /etc/rancher/k3s/config.yaml
+  sudo install -m 644 "$config" /etc/rancher/k3s/config.yaml
   sudo systemctl restart k3s
 fi
 rm -f "$config"
