@@ -11,6 +11,7 @@ set -euo pipefail
 # They also share the node's address, so Spark would read another executor's shuffle files from
 # "local" disk, which is a different pod's private directory: host-local reads are switched off.
 # Settings: SPARK_EXECUTORS (2), SPARK_EXECUTOR_CORES (1), SPARK_EXECUTOR_MEMORY (2g), SPARK_DRIVER_MEMORY (2g),
+# HARBORTRACE_SPARK_NODES (main or all, see below),
 # SPARK_PACKAGES (Maven coordinates resolved when the driver starts; a Kafka source needs
 # org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.7, because a session option is too late in cluster mode).
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -40,6 +41,26 @@ sed -e "s#@REPO@#$project_root#g" -e "s#@PYTHON_DEPS@#$python_deps#g" -e "s#@UID
 # Executors download the files the driver distributes (the zipped package) into their work
 # directory: not the checkout, and not the image's /opt/spark/work-dir, which this user cannot write.
 sed "s#workingDir: .*#workingDir: /tmp#" "$driver_template" >"$executor_template"
+
+# On a cluster with worker machines (deploy/k3s/multinode-server.sh labels the main node), the
+# driver stays on the main node: it reads and writes the checkout's data/ directory there.
+# HARBORTRACE_SPARK_NODES=all lets executors run on the workers too (they tolerate the workers'
+# taint and prefer different machines); the input must then be on HDFS at the main machine's
+# address (hdfs://<main-ip>:9000/...), because 127.0.0.1 is each machine itself. The default, main,
+# keeps executors on the main node, as jobs that write files from executors (streaming) need.
+spark_nodes="${HARBORTRACE_SPARK_NODES:-main}"
+if kubectl get nodes -l harbortrace.io/role=main -o name 2>/dev/null | grep -q .; then
+  place() {  # insert YAML under the pod spec
+    awk -v block="$2" '{print} /^spec:$/ {print block}' "$1" >"$1.tmp" && mv "$1.tmp" "$1"
+  }
+  main_only=$'  nodeSelector: {harbortrace.io/role: main}'
+  place "$driver_template" "$main_only"
+  case "$spark_nodes" in
+    main) place "$executor_template" "$main_only" ;;
+    all) place "$executor_template" $'  tolerations:\n    - {key: harbortrace.io/worker, operator: Exists, effect: NoSchedule}\n  affinity:\n    podAntiAffinity:\n      preferredDuringSchedulingIgnoredDuringExecution:\n        - weight: 100\n          podAffinityTerm:\n            topologyKey: kubernetes.io/hostname\n            labelSelector: {matchLabels: {spark-role: executor}}' ;;
+    *) echo "HARBORTRACE_SPARK_NODES must be main or all, not $spark_nodes" >&2; exit 1 ;;
+  esac
+fi
 name="harbortrace-$(basename "$script" .py | tr '_' '-')"
 api_server="$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')"
 

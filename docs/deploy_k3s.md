@@ -2,6 +2,8 @@
 
 A single-node Kubernetes deployment of the whole pipeline: k3s runs MongoDB, Kafka, the dashboard and every Spark job (driver and executors as pods, submitted with `spark-submit --master k8s://`); HDFS runs natively on the same node with two DataNodes. Everything below starts from an empty machine and was run end to end on 23 November 2026 (results at the end).
 
+To add worker machines (k3s agents with HDFS DataNodes, Spark executors on every machine), see [HarborTrace on several machines](deploy_multinode.md).
+
 ```text
 node: WSL2 Ubuntu 24.04 (Windows) or an Ubuntu VM (macOS: Lima)
 ├── native   HDFS NameNode 127.0.0.1:9000 + DataNodes :9866, :9876 (replication 2)
