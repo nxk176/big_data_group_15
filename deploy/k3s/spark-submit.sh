@@ -26,8 +26,8 @@ image="${SPARK_IMAGE:-apache/spark:3.5.7-scala2.12-java17-python3-ubuntu}"
 python_deps="${HARBORTRACE_SPARK_PYTHON_DEPS:-/var/lib/harbortrace/spark-python}"
 spark_submit="${SPARK_SUBMIT:-$project_root/.venv/bin/spark-submit}"
 test -x "$spark_submit"
-# pip's spark-submit locates Spark with whatever python3 is first on PATH; point it at the checkout's venv.
-export SPARK_HOME="${SPARK_HOME:-$("$project_root/.venv/bin/python" -c 'import os, pyspark; print(os.path.dirname(pyspark.__file__))')}"
+# pip's spark-submit locates Spark with whatever python3 is first on PATH; point it at the venv of $spark_submit.
+export SPARK_HOME="${SPARK_HOME:-$("$(dirname "$spark_submit")/python" -c 'import os, pyspark; print(os.path.dirname(pyspark.__file__))')}"
 test -d "$python_deps" || { echo "Python packages for the Spark image are missing: run deploy/k3s/spark-python-deps.sh" >&2; exit 1; }
 
 state="$HARBORTRACE_DATA_DIR/k3s/spark"

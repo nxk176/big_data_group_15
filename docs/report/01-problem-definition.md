@@ -48,11 +48,11 @@ A single process does not scale to this:
 | Streaming input | A seeded historical **replay** of the canonical data through Kafka, with retry copies and optional delays. It is not a live AIS receiver |
 | Processing | Spark batch for complete visits, Spark Structured Streaming for provisional visits, and reconciliation of the provisional view by batch |
 | Serving | Immutable MongoDB generations with one active pointer, provisional updates, a read-only dashboard, and Spark analytics (statistics, time series, MLlib KMeans, GraphFrames) |
-| Deployment | Single-node Kubernetes (k3s) for MongoDB, Kafka, the dashboard and every Spark job. HDFS with two DataNodes on the same node |
+| Deployment | Kubernetes (k3s) for MongoDB, Kafka, the dashboard and every Spark job. Developed on one node; on 10 December a second machine (worker node and HDFS DataNode) joined over Tailscale for a two-machine batch run |
 
 ## 1.4 Limitations
 
-- **One physical machine.** All measurements come from one laptop (WSL 2, 7.8 GB) or one VM. The k3s cluster has one node, so it shows Kubernetes deployment, not distribution across machines or high availability.
+- **Mostly one physical machine.** All performance measurements come from one laptop (WSL 2, 7.8 GB) or one VM. The two-machine run (two laptops over a relayed VPN, [multi-node guide](../deploy_multinode.md)) shows distribution and equal output, not speed-up or high availability.
 - **Replay, not live data.** Arrival delays are simulated, so the 10-minute watermark is not yet related to real AIS delays.
 - **Observed presence only.** AIS coverage gaps, wrong or shared MMSIs and the vintage of the port polygons limit what a visit means. Gaps and censoring are reported, not filled.
 - **Wide scope checked statistically.** At 368 ports the single-process reference is too slow for a row-for-row comparison. The preparation is checked by accounting and sampling. The engine is checked by restricting the wide data to the two core ports and comparing it with the published two-port result.
