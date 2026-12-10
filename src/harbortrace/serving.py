@@ -454,6 +454,11 @@ def _bulk_upsert(collection, documents: list[dict], batch_size: int = 1000):
             collection.bulk_write([ReplaceOne({"_id": d["_id"]}, d, upsert=True) for d in chunk], ordered=False)
 
 
+def covered_until(visits: Iterable[dict]) -> str | None:
+    """The newest inside observation of a batch: the generation is the authority up to this time."""
+    return max((v["last_inside"] for v in visits), default=None)
+
+
 def publish(db, artifact: BatchArtifact, *, owner: str, activate: bool = True,
             fail_after_visits: int | None = None, now: datetime | None = None) -> dict:
     """Load an artifact into an immutable generation, verify counts, then flip the pointer.
@@ -479,6 +484,7 @@ def publish(db, artifact: BatchArtifact, *, owner: str, activate: bool = True,
         "synthetic": artifact.manifest["synthetic"], "visits_sha256": artifact.manifest["visits_sha256"],
         "expected_visit_count": len(artifact.visits), "expected_aggregate_count": len(aggregates),
         "status_counts": artifact.manifest["status_counts"], "source": artifact.manifest.get("source", {}),
+        "covered_until": covered_until(artifact.visits),
         "started_at": _iso(now or utc_now()), "fence_token": token,
     }
     check_fence(db, token)
@@ -767,6 +773,7 @@ class Reader:
 
     def __init__(self, db):
         self.db = db
+        self._covered_cache: dict[str, str | None] = {}
 
     def active_generation(self) -> dict | None:
         state = self.db[STATE].find_one({"_id": "active"})
@@ -843,10 +850,15 @@ class Reader:
                 if generation is None:
                     cursor = self.db[PROVISIONAL].find(match, {"_id": 0})
                 else:
-                    # publish() keys batch rows by generation and visit ID. Look up the
-                    # identity even when the batch corrected a field such as status.
+                    # The batch generation is the authority for the period it covers, so a
+                    # provisional visit that starts in that period is hidden even when late data
+                    # gave the batch visit another first observation and so another visit_id.
+                    # After that period, publish() keys batch rows by generation and visit ID:
+                    # look up the identity even when the batch corrected a field such as status.
+                    covered = self._covered_until(generation)
+                    after = {"first_inside": {"$gt": covered}} if covered else {}
                     cursor = self.db[PROVISIONAL].aggregate([
-                        {"$match": match},
+                        {"$match": {"$and": [match, after]} if after else match},
                         {"$addFields": {"batch_key": {"$concat": [generation["_id"], ":", "$visit_id"]}}},
                         {"$lookup": {"from": VISITS, "localField": "batch_key", "foreignField": "_id", "as": "batch"}},
                         {"$match": {"batch.0": {"$exists": False}}},
@@ -862,6 +874,17 @@ class Reader:
         return {"cohorts": [{"cohort_id": c["_id"], "seq": c["seq"], "emitted_at": c.get("emitted_at"),
                              "visit_count": c.get("visit_count", 0)} for c in cohorts],
                 "visits": rows, "total": total}
+
+    def _covered_until(self, generation: dict) -> str | None:
+        if generation.get("covered_until"):
+            return generation["covered_until"]
+        # Generations published before covered_until was stored: derive it once from their visits.
+        cache = self._covered_cache
+        if generation["_id"] not in cache:
+            newest = self.db[VISITS].find_one({"generation_id": generation["_id"]}, {"last_inside": 1},
+                                              sort=[("last_inside", -1)])
+            cache[generation["_id"]] = newest["last_inside"] if newest else None
+        return cache[generation["_id"]]
 
     def ports(self) -> list[str]:
         generation = self.active_generation()

@@ -1,0 +1,17 @@
+*(5) Sort [port_id#506 ASC NULLS FIRST], true, 0
++- Exchange rangepartitioning(port_id#506 ASC NULLS FIRST, 8), ENSURE_REQUIREMENTS, [plan_id=1634]
+   +- *(4) HashAggregate(keys=[port_id#506], functions=[count(1), count(distinct mmsi#493)], output=[port_id#506, observation_visit_pairs#653L, vessels#654L])
+      +- Exchange hashpartitioning(port_id#506, 8), ENSURE_REQUIREMENTS, [plan_id=1630]
+         +- *(3) HashAggregate(keys=[port_id#506], functions=[merge_count(1), partial_count(distinct mmsi#493)], output=[port_id#506, count#660L, count#663L])
+            +- *(3) HashAggregate(keys=[port_id#506, mmsi#493], functions=[merge_count(1)], output=[port_id#506, mmsi#493, count#660L])
+               +- *(3) HashAggregate(keys=[port_id#506, mmsi#493], functions=[partial_count(1)], output=[port_id#506, mmsi#493, count#660L])
+                  +- *(3) Project [mmsi#493, port_id#506]
+                     +- *(3) SortMergeJoin [mmsi#493], [mmsi#505], Inner
+                        :- *(1) Sort [mmsi#493 ASC NULLS FIRST], false, 0
+                        :  +- *(1) Filter isnotnull(mmsi#493)
+                        :     +- *(1) ColumnarToRow
+                        :        +- FileScan parquet spark_catalog.default.obs_bucketed[mmsi#493] Batched: true, Bucketed: true, DataFilters: [isnotnull(mmsi#493)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:<checkout>/data/experiments/storage-layout-2024-0..., PartitionFilters: [], PushedFilters: [IsNotNull(mmsi)], ReadSchema: struct<mmsi:string>, SelectedBucketsCount: 8 out of 8
+                        +- *(2) Sort [mmsi#505 ASC NULLS FIRST], false, 0
+                           +- *(2) Filter isnotnull(mmsi#505)
+                              +- *(2) ColumnarToRow
+                                 +- FileScan parquet spark_catalog.default.visits_bucketed[mmsi#505,port_id#506] Batched: true, Bucketed: true, DataFilters: [isnotnull(mmsi#505)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:<checkout>/data/experiments/storage-layout-2024-0..., PartitionFilters: [], PushedFilters: [IsNotNull(mmsi)], ReadSchema: struct<mmsi:string,port_id:string>, SelectedBucketsCount: 8 out of 8

@@ -1,0 +1,10 @@
+*(4) Sort [day#101 ASC NULLS FIRST], true, 0
++- Exchange rangepartitioning(day#101 ASC NULLS FIRST, 8), ENSURE_REQUIREMENTS, [plan_id=195]
+   +- *(3) HashAggregate(keys=[day#101], functions=[count(1), count(distinct mmsi#96)], output=[day#101, observations#116L, vessels#117L])
+      +- Exchange hashpartitioning(day#101, 8), ENSURE_REQUIREMENTS, [plan_id=191]
+         +- *(2) HashAggregate(keys=[day#101], functions=[merge_count(1), partial_count(distinct mmsi#96)], output=[day#101, count#123L, count#126L])
+            +- *(2) HashAggregate(keys=[day#101, mmsi#96], functions=[merge_count(1)], output=[day#101, mmsi#96, count#123L])
+               +- Exchange hashpartitioning(day#101, mmsi#96, 8), ENSURE_REQUIREMENTS, [plan_id=186]
+                  +- *(1) HashAggregate(keys=[day#101, mmsi#96], functions=[partial_count(1)], output=[day#101, mmsi#96, count#123L])
+                     +- *(1) ColumnarToRow
+                        +- FileScan parquet [mmsi#96,day#101] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:<checkout>/data/experiments/storage-layout-2024-0..., PartitionFilters: [isnotnull(day#101), (day#101 >= 2024-01-05), (day#101 <= 2024-01-07)], PushedFilters: [], ReadSchema: struct<mmsi:string>

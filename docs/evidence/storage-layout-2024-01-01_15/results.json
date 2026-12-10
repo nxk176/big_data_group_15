@@ -1,0 +1,134 @@
+{
+  "created_at": "2026-12-10T18:14:53.367797+00:00",
+  "inputs": [
+    "/mnt/e/big_data/data/canonical/ais-2024-01-01-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-02-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-03-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-04-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-05-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-06-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-07-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-08-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-09-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-10-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-11-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-12-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-13-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-14-regional.parquet",
+    "/mnt/e/big_data/data/canonical/ais-2024-01-15-regional.parquet"
+  ],
+  "visits": "data/engine/core-2024-01-02_15/visits.jsonl",
+  "master": "local[4]",
+  "partition_pruning": {
+    "partitioned_by_day": {
+      "rows": [
+        {
+          "day": "2024-01-05",
+          "observations": 239732,
+          "vessels": 626
+        },
+        {
+          "day": "2024-01-06",
+          "observations": 242319,
+          "vessels": 647
+        },
+        {
+          "day": "2024-01-07",
+          "observations": 235773,
+          "vessels": 612
+        }
+      ],
+      "scans": [
+        {
+          "node": "Scan parquet ",
+          "numPartitions": 3,
+          "numFiles": 3,
+          "filesSize": 51979065,
+          "numOutputRows": 717824
+        }
+      ],
+      "seconds": 0.43,
+      "partition_filters_in_plan": true
+    },
+    "flat": {
+      "rows": [
+        {
+          "day": "2024-01-05",
+          "observations": 239732,
+          "vessels": 626
+        },
+        {
+          "day": "2024-01-06",
+          "observations": 242319,
+          "vessels": 647
+        },
+        {
+          "day": "2024-01-07",
+          "observations": 235773,
+          "vessels": 612
+        }
+      ],
+      "scans": [
+        {
+          "node": "Scan parquet ",
+          "numFiles": 15,
+          "filesSize": 267570211,
+          "numOutputRows": 3499987
+        }
+      ],
+      "seconds": 0.43,
+      "partition_filters_in_plan": false
+    },
+    "same_result": true,
+    "query": "day between 2024-01-05 and 2024-01-07: observations and vessels per day"
+  },
+  "bucketing": {
+    "buckets": 8,
+    "bucket_write_seconds": 6.23,
+    "plain_parquet": {
+      "rows": [
+        {
+          "port_id": "4110",
+          "observation_visit_pairs": 15331179,
+          "vessels": 244
+        },
+        {
+          "port_id": "4120",
+          "observation_visit_pairs": 17837795,
+          "vessels": 340
+        }
+      ],
+      "seconds": [
+        1.91,
+        2.05,
+        2.15
+      ],
+      "exchanges": 4,
+      "sort_merge_joins": 1,
+      "shuffle_exchanges_before_join": 2
+    },
+    "bucketed_tables": {
+      "rows": [
+        {
+          "port_id": "4110",
+          "observation_visit_pairs": 15331179,
+          "vessels": 244
+        },
+        {
+          "port_id": "4120",
+          "observation_visit_pairs": 17837795,
+          "vessels": 340
+        }
+      ],
+      "seconds": [
+        1.23,
+        1.52,
+        1.29
+      ],
+      "exchanges": 2,
+      "sort_merge_joins": 1,
+      "shuffle_exchanges_before_join": 0
+    },
+    "same_result": true
+  }
+}

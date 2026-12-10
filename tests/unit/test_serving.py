@@ -361,50 +361,64 @@ def provisional_update(seq=1, *, visits=None, mode="snapshot", deleted=None):
     return update
 
 
+def shifted(visit: dict, delta: timedelta = timedelta(days=2), **changes) -> dict:
+    """The same visit moved in time, with the visit ID of its new first observation."""
+    row = dict(visit, **changes)
+    for key in serving.REQUIRED_TIMES + serving.NULLABLE_TIMES:
+        if row[key] is not None:
+            row[key] = (datetime.fromisoformat(row[key]) + delta).isoformat()
+    row["visit_id"] = digest(row["mmsi"], row["port_id"], row["first_inside"], row["rule_version"])
+    return row
+
+
 def test_provisional_coverage_follows_activation_and_rollback(db, gen_a, gen_b):
     common = gen_a.visits[0]
     only_in_a = next(v for v in gen_a.visits if v["mmsi"] == "990000002" and v["status"] == "candidate")
-    serving.apply_update(db, provisional_update(visits=[common, only_in_a]))
+    later = shifted(only_in_a)
+    serving.apply_update(db, provisional_update(visits=[common, only_in_a, later]))
     reader, query = serving.Reader(db), serving.VisitQuery()
     serving.publish(db, gen_b, owner="test", activate=False)
-    assert reader.provisional(query)["total"] == 2
+    assert reader.provisional(query)["total"] == 3
 
     serving.publish(db, gen_b, owner="test")
     visible = reader.provisional(query)
-    assert visible["total"] == 1
-    assert [v["visit_id"] for v in visible["visits"]] == [only_in_a["visit_id"]]
-    assert visible["cohorts"][0]["visit_count"] == 2
+    # common is in gen_b; only_in_a is not, but it starts in the period gen_b covers, where batch is
+    # the authority. Only the visit after that period stays provisional.
+    assert [v["visit_id"] for v in visible["visits"]] == [later["visit_id"]]
+    assert visible["cohorts"][0]["visit_count"] == 3
 
     serving.publish(db, gen_a, owner="test")
-    assert reader.provisional(query)["total"] == 0
+    assert [v["visit_id"] for v in reader.provisional(query)["visits"]] == [later["visit_id"]]
     assert serving.rollback(db, owner="test") == gen_b.generation_id
-    assert [v["visit_id"] for v in reader.provisional(query)["visits"]] == [only_in_a["visit_id"]]
+    assert [v["visit_id"] for v in reader.provisional(query)["visits"]] == [later["visit_id"]]
+
+
+def test_provisional_visit_with_a_changed_identity_is_hidden_in_the_batch_period(db, gen_a):
+    serving.publish(db, gen_a, owner="test")
+    # Late data moved the first observation: the batch visit has another visit_id than the stream's.
+    batch_visit = next(v for v in gen_a.visits if v["mmsi"] == "990000001")
+    moved = shifted(batch_visit, timedelta(minutes=10), status="candidate")
+    assert moved["first_inside"] <= serving.covered_until(gen_a.visits)
+    serving.apply_update(db, provisional_update(visits=[moved, shifted(batch_visit, status="candidate")]))
+    visible = serving.Reader(db).provisional(serving.VisitQuery(mmsi=batch_visit["mmsi"]))
+    assert moved["visit_id"] not in [v["visit_id"] for v in visible["visits"]]
+    assert visible["total"] == 1
 
 
 def test_provisional_filters_and_page_limit_apply_to_uncovered_visits(db, gen_a):
     serving.publish(db, gen_a, owner="test")
-    # This provisional candidate became reconciled under the same identity.
+    # Visits after the period of gen_a stay provisional; filters and the page limit apply to them.
+    after = [shifted(v, status="candidate") for v in gen_a.visits if v["mmsi"] == "990000002"]
     covered = dict(next(v for v in gen_a.visits if v["mmsi"] == "990000001"), status="candidate")
-    next_day = dict(covered)
-    for key in serving.REQUIRED_TIMES + serving.NULLABLE_TIMES:
-        if next_day[key] is not None:
-            next_day[key] = (datetime.fromisoformat(next_day[key]) + timedelta(days=1)).isoformat()
-    next_day["visit_id"] = digest(next_day["mmsi"], next_day["port_id"], next_day["first_inside"], next_day["rule_version"])
-    unmatched = []
-    for visit in (v for v in gen_a.visits if v["mmsi"] == "990000002"):
-        # Same vessel, port and time, but another rule makes a different visit ID.
-        row = dict(visit, rule_version="visits-v2", status="candidate")
-        row["visit_id"] = digest(row["mmsi"], row["port_id"], row["first_inside"], row["rule_version"])
-        unmatched.append(row)
-    serving.apply_update(db, provisional_update(visits=[covered, next_day, *reversed(unmatched)]))
+    serving.apply_update(db, provisional_update(visits=[covered, *reversed(after)]))
     reader = serving.Reader(db)
-    page = reader.provisional(serving.VisitQuery(port_id="4120", start="2024-01-01T00:00:00Z",
-                                                end="2024-01-02T00:00:00Z", status="candidate", limit=1))
-    assert page["total"] == 2
-    assert [v["visit_id"] for v in page["visits"]] == [unmatched[0]["visit_id"]]
-    vessel = reader.provisional(serving.VisitQuery(mmsi=covered["mmsi"], status="candidate"))
-    assert [v["visit_id"] for v in vessel["visits"]] == [next_day["visit_id"]]
-    assert reader.provisional(serving.VisitQuery(port_id="4110"))["total"] == 0
+    port = after[0]["port_id"]
+    expected = sorted((v for v in after if v["port_id"] == port), key=lambda v: (v["first_inside"], v["mmsi"]))
+    page = reader.provisional(serving.VisitQuery(port_id=port, status="candidate", limit=1))
+    assert page["total"] == len(expected)
+    assert [v["visit_id"] for v in page["visits"]] == [expected[0]["visit_id"]]
+    assert reader.provisional(serving.VisitQuery(mmsi=covered["mmsi"]))["total"] == 0
+    assert reader.provisional(serving.VisitQuery())["total"] == len(after)
 
 
 @pytest.mark.parametrize("value", [None, [], 1, "update"])

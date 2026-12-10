@@ -81,7 +81,7 @@ Every boundary is a versioned contract (`1.0`, [data contracts](../week03_contra
 | 7 | Streaming engine → serving | `updates/batch=<n>/` with `(cohort_id, seq)` updates, `_SUCCESS` | At-least-once files. The importer applies each key once and keeps a receipt per batch |
 | 8 | MongoDB → dashboard | Active generation + provisional cohorts | One generation per request, so a page never mixes two |
 
-**Reconciliation.** Both paths give a visit the same `visit_id`, a hash of vessel, port, first inside observation and rule version. When a batch generation covering a period is activated, it is the authority for that period. The reader hides every provisional visit whose  the active generation contains, so provisional visits are shown only after the batch's end. The stored snapshots are kept for audit. On the 3 December end-to-end run, the 222 cohorts held 2,276 stored provisional records, and none was visible after the 370-visit batch generation was activated.
+**Reconciliation.** Both paths give a visit the same `visit_id`, a hash of vessel, port, first inside observation and rule version. When a batch generation covering a period is activated, it is the authority for that period. The reader hides every provisional visit that starts before the generation's `covered_until` (its newest inside observation), and every later one whose `visit_id` the generation contains. Provisional visits are therefore shown only after the batch's end, even when late data changed a visit's first observation and so its `visit_id`. The stored snapshots are kept for audit. On the 3 December end-to-end run, the 222 cohorts held 2,276 stored provisional records, and none was visible after the 370-visit batch generation was activated.
 
 ## 2.4 Component interaction
 
