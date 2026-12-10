@@ -1,0 +1,11 @@
+*(4) Sort [day#168 ASC NULLS FIRST], true, 0
++- Exchange rangepartitioning(day#168 ASC NULLS FIRST, 8), ENSURE_REQUIREMENTS, [plan_id=373]
+   +- *(3) HashAggregate(keys=[day#168], functions=[count(1), count(distinct mmsi#166)], output=[day#168, observations#186L, vessels#187L])
+      +- Exchange hashpartitioning(day#168, 8), ENSURE_REQUIREMENTS, [plan_id=369]
+         +- *(2) HashAggregate(keys=[day#168], functions=[merge_count(1), partial_count(distinct mmsi#166)], output=[day#168, count#193L, count#196L])
+            +- *(2) HashAggregate(keys=[day#168, mmsi#166], functions=[merge_count(1)], output=[day#168, mmsi#166, count#193L])
+               +- Exchange hashpartitioning(day#168, mmsi#166, 8), ENSURE_REQUIREMENTS, [plan_id=364]
+                  +- *(1) HashAggregate(keys=[day#168, mmsi#166], functions=[partial_count(1)], output=[day#168, mmsi#166, count#193L])
+                     +- *(1) Filter ((isnotnull(day#168) AND (day#168 >= 2024-01-05)) AND (day#168 <= 2024-01-07))
+                        +- *(1) ColumnarToRow
+                           +- FileScan parquet [mmsi#166,day#168] Batched: true, DataFilters: [isnotnull(day#168), (day#168 >= 2024-01-05), (day#168 <= 2024-01-07)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:<checkout>/data/experiments/storage-layout-2024-0..., PartitionFilters: [], PushedFilters: [IsNotNull(day), GreaterThanOrEqual(day,2024-01-05), LessThanOrEqual(day,2024-01-07)], ReadSchema: struct<mmsi:string,day:string>

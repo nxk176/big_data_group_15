@@ -48,6 +48,15 @@ All timings below use one fixed sample: the first 8 half-hour replay files of 1 
 
 Every setting gives the same 53,739 updates. With the same stream name, the old and the new code give byte-identical updates. The improvement is 3.2 times at the same setting and 4–5 times with 8 cores. We kept the defaults: the in-memory state store, 8 cores, and partitions equal to at least the core count. On the full 14 days, batch took 730 s (`local[8]`, 32 partitions) and streaming about 1 h 46 min. Streaming is now about 8.7 times slower than batch for the same data, down from 30 times.
 
+**Partition pruning and bucketing.** `scripts/storage_layout_experiment.py` measures both on the canonical observations of the two core ports, 1–15 January 2024 (3,499,987 rows), with saved physical plans ([results and plans](../evidence/storage-layout-2024-01-01_15/)). Adaptive execution was off for this experiment so that the scan metrics of one fixed plan could be read.
+
+| Experiment | Without | With | Same result |
+|---|---|---|---|
+| Three-day query (5–7 January, observations and vessels per day). Without: one flat copy. With: partitioned by `day`, as preparation publishes it | 15 files, 267.6 MB, 3,499,987 rows scanned | `PartitionFilters: [(day >= 2024-01-05), (day <= 2024-01-07)]`; 3 of 15 partitions, 52.0 MB, 717,824 rows scanned | yes |
+| Join of observations and reconciled visits on `mmsi` (sort-merge join, broadcast disabled), counted per port. Without: plain Parquet. With: both sides bucketed and sorted by `mmsi` into 8 buckets | 2 `Exchange hashpartitioning(mmsi)` before the join; 1.91–2.15 s over 3 runs | no shuffle before the join (`Bucketed: true` on both scans); 1.23–1.52 s; writing the two bucketed tables took 6.2 s once | yes: 33,169,974 observation-visit pairs |
+
+Pruning cut the bytes read by 5.1 times. At this size both queries take under half a second, so the time saved is not measurable here; it grows with the number of days outside the filter. Bucketing removes the two shuffles of every later join on `mmsi`, at the cost of writing the tables once. It pays when the same key is joined repeatedly. The batch engine has no join and reads whole periods, so it keeps the plain day partitions.
+
 **Memory and disk.**
 
 - The driver got 3 GB, and Spark's shuffle files went to a separate drive (`SPARK_LOCAL_DIRS`).
@@ -60,4 +69,5 @@ Every setting gives the same 53,739 updates. With the same stream name, the old 
 - **Watch `coalesce`.** `coalesce(1)` does not just merge output files. It pulls the upstream computation into one task. Cache first and write the small file from the cache.
 - **Keep a fixed sample and an equality check.** Every optimization here was accepted only when the updates stayed identical. Repeated runs varied by about 20% (61 and 84 s), so smaller differences were not treated as results.
 - **Defaults can win.** RocksDB is the right choice for state larger than memory. Ours was 65 MB, so RocksDB only added checkpoint size.
-- **Limits.** All measurements are on one shared laptop. Trigger interval and executor memory per core were not studied, and the remaining 8.7 times gap (Python state function, Arrow conversion per group, one file per microbatch) is not yet broken down.
+- **Partition and bucket for the queries you run.** A `day` partition turns a date filter into skipped directories; buckets on the join key remove the shuffle of repeated joins. Both are visible in the physical plan (`PartitionFilters`, `Bucketed: true`), so check the plan, not only the time.
+- **Limits.** All measurements are on one shared laptop. Trigger interval and executor memory per core were not studied, and the remaining 8.7 times gap (Python state function, Arrow conversion per group, one file per microbatch) is not yet broken down. The pruning and bucketing data are 3.5 million rows, too small to show time savings at scale.

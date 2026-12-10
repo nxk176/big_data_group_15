@@ -55,9 +55,9 @@ A record that fails is rejected with a reason, and the published view stays as i
 | Integration, real MongoDB | Publication races, provisional races, invalid input, a killed publisher and its recovery | 29 passed (20 Nov) |
 | Integration, deployed k3s | Reader and writer roles, refused writes, the published generation | 2 passed (5 Dec) |
 | End to end | One real day through engine, Kafka, MongoDB and dashboard, locally and on k3s | counts equal at every step (3 Dec) |
-| Full suite | `PYTHONPATH=src:. python -m pytest -q` | 260 passed, 32 skipped, 1 failed (5 Dec) |
+| Full suite | `PYTHONPATH=src:. python -m pytest -q` | 267 passed, 32 skipped, 0 failed (11 Dec) |
 
-The one failure checks the error raised when Java is missing, and this laptop finds Java anyway. It fails on a clean `main` too. The 32 skips need a running service (MongoDB, HDFS, Kafka or k3s) and are run separately against those services.
+The last known failure, the test of a missing Java runtime, was a fault of the test: it pretended that every file existed. It was fixed on 11 December. The 32 skips need a running service (MongoDB, HDFS, Kafka or k3s) and are run separately against those services.
 
 **Performance tests.**
 
@@ -66,6 +66,8 @@ The one failure checks the error raised when Java is missing, and this laptop fi
 - A regression test records 100,000 timings and checks that the memory used by metrics stays constant.
 
 **Reconciliation on real data.** For the 1 January all-port batch, MongoDB, the manifest, `/api/visits` and the sum from `/api/summary` each counted 20,487 visits across 204 ports.
+
+**Provisional visits whose identity changed.** A review of the reader found a case the tests had missed. The reader hid a provisional visit only when the active generation held the same `visit_id`. That identity includes the first inside observation, so a late message that moves the first observation earlier gives the batch visit another `visit_id`. The provisional visit then stayed visible next to its corrected batch version. The 3 December run showed no such case (0 of 2,276 provisional records visible), but that run had no late messages. The reader now hides every provisional visit that starts before the end of the period the generation covers (`covered_until`, its newest inside observation, stored at publication and derived once for older generations). After that period, identity matching still applies. A new test moves a visit's first observation by 10 minutes and checks that the provisional version is hidden; the activation and rollback tests now expect only the visit after the covered period to stay visible.
 
 ## Key Takeaways
 

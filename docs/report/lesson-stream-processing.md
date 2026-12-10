@@ -55,7 +55,26 @@ The full table is in the [processing engine guide](../processing_engine.md#deliv
 | 1 Jan, 2 ports, Kafka | 49 | 235,713 / 500 / 0 | – | same 370 `visit_id`s |
 | 1 Jan, 2 ports, Kafka on k3s | 13 | 235,713 / 0 / 0 | 1,664 | 238 identical, 132 explained, 0 unexplained; second import: 0 applied, 13 reused |
 | 1 Jan, 368 ports, files | 49 | 7,293,107 / 0 / 0 | 323,353 | 12,477 identical, 0 unexplained |
-| 2–15 Jan, 368 ports, files | 672 | 98,683,129 / 0 / 0 | 4,619,326 | 222,628 identical; 47,384 end flag, 6,506 later data, 110 start later, 63 exit pending; **0 unexplained** |
+| 2–15 Jan, 368 ports, files | 672 | 98,683,129 / 0 / 0 | 4,619,326 | 222,628 identical; 47,384 end flag, 6,506 later data, 110 start later, 63 exit pending; **0 unexplained** (earlier rule, see below) |
+
+**When a difference counts as explained.** Each class has its own rule, and anything else is `UNEXPLAINED`:
+
+- *end flag or gap*: only `quality_flags` and `maximum_gap_seconds` differ, on a visit the batch also left open at the end of the input;
+- *later data*: the batch has inside observations after the final watermark, only fields that later observations change differ (end bounds, counts, span, status, flags, source digest), and the stream holds fewer observations. Entry fields, vessel, port and rule must be equal;
+- *exit pending*: same last inside observation, and only the exit bounds and flags differ;
+- *start later*: the batch visit starts after the final watermark, so the stream could not have it.
+
+Until 11 December the *later data* class accepted any field difference once the batch had observations after the watermark. A visit with a wrong entry and a late end would have been counted as explained. The rule was tightened, unit tests were added for each class, and the comparison was rerun on every stream output still on disk (`scripts/stream_recompare.py`): the 1 January two-port runs from files, from Kafka on k3s and from the 3 December check, and the 1 January all-port run. All four still have 0 unexplained visits (21,597 batch visits in total). The 14-day stream output was deleted after its run (63 GB), so its row keeps the classification of the earlier rule. A zero shows that every difference fits a named class with a cause in the input. It is not a check of the visits against real vessel movements; that review was not done (Lesson 9).
+
+**Output modes and event-time windows.** The visit query uses `append`, because a provisional update is a new version of a cohort, never a change to an emitted row. To compare the three output modes, `scripts/stream_output_modes.py` runs a second query on the same 1 January replay (48 half-hour files, one file per microbatch): observations and distinct vessels per port in one-hour event-time windows, with the 10-minute watermark. Each mode wrote through `foreachBatch`, and its final table was compared with a static batch aggregation of the same files (48 port-hours):
+
+| Output mode | Microbatches | Rows emitted | Final table against batch | Behaviour |
+|---|---:|---:|---|---|
+| `append` | 49 | 46 | 46 of 48 equal; the last hour of both ports not emitted | A window is emitted once, after the watermark passes its end. The last windows wait for data that never comes |
+| `update` | 49 | 96 | 48 of 48 equal | Each window is emitted every time its counts change: here twice, once per half-hour file |
+| `complete` | 48 | 1,200 | 48 of 48 equal | The whole table is emitted in every microbatch, so output grows with the table and state is never dropped |
+
+`append` gives final rows only, which a downstream table can insert without updates. `update` gives the freshest counts but needs an upsert sink. `complete` suits a small dashboard table and does not scale with the number of windows ([results](../evidence/output-modes-2024-01-01/results.json)).
 
 ## Key Takeaways
 

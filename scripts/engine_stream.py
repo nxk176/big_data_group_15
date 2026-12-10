@@ -29,6 +29,11 @@ from harbortrace.visits import Rules, reconstruct
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/canonical/week06_replay.jsonl"
 END_FIELDS = {"quality_flags", "maximum_gap_seconds"}
+# Fields that observations after the watermark can change. Entry fields, identity and rule version are not here.
+LATER_FIELDS = {"last_inside", "possible_exit_after", "possible_exit_by", "right_censored", "observation_count",
+                "observed_span_seconds", "maximum_gap_seconds", "quality_flags", "status", "source_digest",
+                "source_record_count", "source_record_ids"}
+EXIT_FIELDS = {"possible_exit_after", "possible_exit_by", "right_censored", "quality_flags", "maximum_gap_seconds"}
 
 
 def provisional_view(output: Path) -> dict[str, dict]:
@@ -60,9 +65,14 @@ def compare(view: dict[str, dict], batch: dict[str, dict], watermark: datetime) 
             result["identical"] += 1
         elif visit["right_censored"] and fields <= END_FIELDS:
             result["end_flag_or_gap_only"] += 1  # open when the vessel's stream state expired
-        elif datetime.fromisoformat(visit["last_inside"]) > watermark:
+        elif (datetime.fromisoformat(visit["last_inside"]) > watermark and fields <= LATER_FIELDS
+              and view[key]["observation_count"] < visit["observation_count"]
+              and view[key]["last_inside"] <= visit["last_inside"]):
+            # Batch extends the same visit with observations the stream had not released: only the fields
+            # that later observations change may differ, and the stream holds fewer of them.
             result["batch_has_observations_after_watermark"] += 1
-        elif exit_by and view[key]["right_censored"] and view[key]["last_inside"] == visit["last_inside"]:
+        elif (exit_by and view[key]["right_censored"] and view[key]["last_inside"] == visit["last_inside"]
+              and fields <= EXIT_FIELDS):
             # Same inside observations; the outside observation confirming the exit is not released yet.
             result["exit_confirmation_not_released"] += 1
         else:

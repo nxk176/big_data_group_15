@@ -12,10 +12,9 @@ Repository: <https://github.com/nxk176/big_data_group_15>. It holds about 10,900
 | Shared contracts | `contracts.py`, `config.py` | – | [data contracts](../week03_contracts.md), [visit decision table](../visit_decision_table.md) |
 | Deployment | `deploy/native/` (HDFS and Kafka scripts), `deploy/k3s/` (install, manifests, `spark-submit.sh`) | `scripts/demo_end_to_end.sh` | [k3s deployment](../deploy_k3s.md) |
 
-**Tests.** There are 19 test modules: unit tests per component and integration tests against a real MongoDB server. Fixtures are labelled synthetic cases plus a committed real AIS excerpt. On 24 November 2026, `PYTHONPATH=src python -m pytest -q` gave 227 passed, 30 skipped and 2 failed:
+**Tests.** There are 23 test modules: unit tests per component and integration tests against a real MongoDB server. Fixtures are labelled synthetic cases plus a committed real AIS excerpt. On 11 December 2026, on the code of this report, `PYTHONPATH=src:. python -m pytest -q` gave **267 passed, 32 skipped, 0 failed**. The 32 skipped tests need a running MongoDB, HDFS or Kafka service and are run separately against those services ([Lesson 9](lesson-data-quality-testing.md)).
 
-- **Skipped:** opt-in tests that need a running MongoDB, HDFS or Kafka service.
-- **Failed:** two known failures that also occur on a clean `main`. One HDFS test expects an error when Java is missing, but this machine finds Java anyway. The other test in `test_update_import.py` depends on file-system timing (inode and modification-time reuse) and is flaky.
+Two failures recorded earlier are fixed. A file-reading test in `test_update_import.py` had exposed a real bug: a file replaced while it was read (see Lesson 9). The HDFS test for a missing Java runtime pretended that every file existed, so on Linux it also called the macOS `java_home` tool. It now pretends only that Hadoop is installed.
 
 Real-data results are recorded in the guides, with dates, input hashes and commands.
 

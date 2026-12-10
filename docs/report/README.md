@@ -48,3 +48,16 @@ Where each lesson topic of the assignment is discussed. The first lesson listed 
 | Security and governance: access control, encryption, audit, compliance | 10 |
 | Fault tolerance: recovery, replication, backup, disaster recovery | 11, 12 |
 | Advanced analytics: MLlib, GraphFrames, statistics, time series | 13 |
+
+## Appendix: Spark skills required by the assignment
+
+| Skill | Where it is shown | Evidence |
+|---|---|---|
+| Window functions, advanced aggregation, pivot and unpivot, custom aggregation | Lesson 13 | [analytics run](../evidence/analytics-2024-01-02_15.json) |
+| Multi-stage transformations, chained operations, UDFs for business logic | Lessons 1, 2, 13 (visit state machine in `mapPartitions`, duration UDF) | `spark-plan.txt` of each batch artifact |
+| Broadcast, sort-merge and multiple-join optimization | Lesson 13 | [join comparison](../evidence/joins-2024-01-02_15/results.json) |
+| Partition pruning and bucketing | Lesson 6 | [plans and results](../evidence/storage-layout-2024-01-01_15/) |
+| Caching and persistence, query optimization, execution plans | Lessons 2, 6 | physical plans saved with every artifact |
+| Structured Streaming output modes (append, update, complete) | Lesson 3 | [output modes](../evidence/output-modes-2024-01-01/results.json) |
+| Watermarking, late data, state management, exactly-once | Lesson 3 | [processing engine guide](../processing_engine.md) |
+| MLlib, GraphFrames, statistics and time series | Lesson 13 | [analytics run](../evidence/analytics-2024-01-02_15.json) |

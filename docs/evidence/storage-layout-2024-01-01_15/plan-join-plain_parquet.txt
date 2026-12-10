@@ -1,0 +1,19 @@
+*(7) Sort [port_id#454 ASC NULLS FIRST], true, 0
++- Exchange rangepartitioning(port_id#454 ASC NULLS FIRST, 8), ENSURE_REQUIREMENTS, [plan_id=1070]
+   +- *(6) HashAggregate(keys=[port_id#454], functions=[count(1), count(distinct mmsi#441)], output=[port_id#454, observation_visit_pairs#478L, vessels#479L])
+      +- Exchange hashpartitioning(port_id#454, 8), ENSURE_REQUIREMENTS, [plan_id=1066]
+         +- *(5) HashAggregate(keys=[port_id#454], functions=[merge_count(1), partial_count(distinct mmsi#441)], output=[port_id#454, count#485L, count#488L])
+            +- *(5) HashAggregate(keys=[port_id#454, mmsi#441], functions=[merge_count(1)], output=[port_id#454, mmsi#441, count#485L])
+               +- *(5) HashAggregate(keys=[port_id#454, mmsi#441], functions=[partial_count(1)], output=[port_id#454, mmsi#441, count#485L])
+                  +- *(5) Project [mmsi#441, port_id#454]
+                     +- *(5) SortMergeJoin [mmsi#441], [mmsi#453], Inner
+                        :- *(2) Sort [mmsi#441 ASC NULLS FIRST], false, 0
+                        :  +- Exchange hashpartitioning(mmsi#441, 8), ENSURE_REQUIREMENTS, [plan_id=1046]
+                        :     +- *(1) Filter isnotnull(mmsi#441)
+                        :        +- *(1) ColumnarToRow
+                        :           +- FileScan parquet [mmsi#441] Batched: true, DataFilters: [isnotnull(mmsi#441)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:<checkout>/data/experiments/storage-layout-2024-0..., PartitionFilters: [], PushedFilters: [IsNotNull(mmsi)], ReadSchema: struct<mmsi:string>
+                        +- *(4) Sort [mmsi#453 ASC NULLS FIRST], false, 0
+                           +- Exchange hashpartitioning(mmsi#453, 8), ENSURE_REQUIREMENTS, [plan_id=1055]
+                              +- *(3) Filter isnotnull(mmsi#453)
+                                 +- *(3) ColumnarToRow
+                                    +- FileScan parquet [mmsi#453,port_id#454] Batched: true, DataFilters: [isnotnull(mmsi#453)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:<checkout>/data/experiments/storage-layout-2024-0..., PartitionFilters: [], PushedFilters: [IsNotNull(mmsi)], ReadSchema: struct<mmsi:string,port_id:string>

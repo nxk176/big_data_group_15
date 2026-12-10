@@ -49,7 +49,7 @@ def test_missing_java_is_an_hdfs_error_not_a_failed_command(monkeypatch):
     import harbortrace.hdfs as module
     monkeypatch.delenv("JAVA_HOME", raising=False)
     monkeypatch.setattr(module, "_runs_java", lambda home: False)
-    monkeypatch.setattr(Path, "is_file", lambda self: True)  # pretend Hadoop is installed
+    monkeypatch.setattr(Path, "is_file", lambda self: self.name == "hdfs")  # pretend only Hadoop is installed
     with pytest.raises(HdfsError, match="No Java runtime"):
         Hdfs.from_environment()
 

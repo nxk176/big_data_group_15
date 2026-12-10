@@ -23,7 +23,7 @@ Two questions followed. What limits one machine at this size? And what would act
 | **Vertical: more memory** | Not possible past 7.8 GB in WSL. Memory had to come from bounding the code instead: the first all-port stream attempt and the 14-day stream report ran the machine out of memory |
 | **Horizontal, same machine: Spark standalone master with 2 worker processes** (2 cores, 2 GB each) | All-port day: same SHA-256 as `local[4]`, 70 s against 61 s. The distributed code path works; there is no speed-up on one machine |
 | **Horizontal on Kubernetes: Spark driver and 2 executor pods on k3s** (`spark-submit --master k8s://`) | Two-port day from HDFS: same `visits.jsonl` SHA-256 as locally, 57 s including pod start-up. The stream from Kafka on k3s: 0 unexplained against batch |
-| **Horizontal across machines with Tailscale** (a second k3s node) | Studied, not run. Pods read the checkout by `hostPath`, and HDFS and Kafka use 127.0.0.1 with `hostNetwork`. Each of these would have to change before a second node could join |
+| **Horizontal across machines with Tailscale** (a second k3s node) | Run on 10 December. HDFS was moved to the node address, the worker cloned the checkout at the same path, and executors were allowed onto the worker. Two-port day: executors on both machines, every block replicated to the worker, 36 s, same SHA-256 ([multi-node guide](../deploy_multinode.md)). Streaming executors stay on the main machine |
 
 ## Final Solution
 
