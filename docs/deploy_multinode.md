@@ -84,7 +84,28 @@ Before any worker existed, the main-machine part was run on the laptop. The clus
 | Output | `visits.jsonl` SHA-256 `e9cd0334…`, equal to the single-node artifact of 3 December |
 | Network check pod | Cluster DNS, NameNode :9000 and API server :6443 reached |
 
-With one node, both executors ran on that node. The multi-machine result is recorded by `multinode-check.sh` once a worker has joined.
+With one node, both executors ran on that node. The two-machine result follows.
+
+## Two machines, 10 December 2026
+
+A worker joined over Tailscale: an Ubuntu 24.04 VM (Lima, arm64, 4 CPUs, 8 GB) on a teammate's MacBook. The main machine is the WSL 2 laptop (amd64). `multinode-check.sh` passed (revision `f8d0bbd`):
+
+| Check | Result |
+|---|---|
+| Nodes | `laptop-b2aubvch` (main, 100.103.230.32, amd64) and `lima-hb-worker` (worker, 100.98.108.74, arm64), both Ready |
+| Network from the worker | cluster DNS, NameNode :9000 and API server :6443 reached |
+| Spark Python packages | installed on the worker by a Job pinned to it (arm64 wheels) |
+| HDFS | 3 live DataNodes, one on the worker. The canonical check data was raised to replication 3: 3 of 3 blocks have a replica on the worker, `fsck` HEALTHY |
+| Batch engine | executor 1 on `lima-hb-worker`, executor 2 on `laptop-b2aubvch`, 36 s |
+| Output | `visits.jsonl` SHA-256 `e9cd0334…`, equal to the single-node artifact |
+
+The executors ran on two CPU architectures from the same multi-architecture Spark image and produced the same bytes. The machines were connected through a Tailscale relay (no direct path between the two home networks).
+
+What went wrong on the way:
+
+- The worker's Mac went to sleep during the first check, so the node turned NotReady. Keep the worker awake (`caffeinate` on macOS) during a run.
+- Hadoop downloaded slowly from archive.apache.org (about 400 KB/s). The worker copied an already downloaded archive; `hdfs-install.sh` accepted it after its SHA-512 check.
+- `spark-submit.sh` found PySpark through the checkout's `.venv` even when `SPARK_SUBMIT` pointed to another environment. It now uses the Python next to `SPARK_SUBMIT`.
 
 ## Limits
 
@@ -92,3 +113,4 @@ With one node, both executors ran on that node. The multi-machine result is reco
 - Streaming executors stay on the main machine (the default), because the streaming engine writes its update directories from the executors into local files.
 - Traffic between machines crosses the internet when Tailscale cannot connect them directly. A large job then reads blocks more slowly than from a local disk.
 - The worker must be on during a demonstration that uses it.
+- One worker joined so far. Timings are from two laptops over a relayed VPN, so they show distribution, not speed-up.

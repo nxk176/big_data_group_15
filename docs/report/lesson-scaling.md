@@ -59,6 +59,6 @@ Two questions followed. What limits one machine at this size? And what would act
 
 - **Fix the per-record cost before adding machines.** The port-count and state changes did more than any added core. More hardware would only have hidden the growth.
 - **Vertical scaling on one laptop helped up to about 4–8 cores.** Memory, not CPU, was the hard limit, and it was solved by bounding what one process holds.
-- **Equal output proves the code is ready to scale out.** The standalone master and the k3s pods gave identical hashes. That shows the code is ready for horizontal scaling, but it is not evidence of speed-up.
+- **Equal output proves the code is ready to scale out.** The standalone master, the k3s pods and the two-machine k3s cluster gave identical hashes. That shows the code is ready for horizontal scaling, but it is not evidence of speed-up.
 - **Plan the stream's partitioning up front.** The checkpoint fixes the state partition count.
-- **Limits.** There was no run on more than one physical machine and no auto-scaling. Every time is from one shared laptop. The k3s cluster has one node, so it shows deployment, not distribution across machines.
+- **Limits.** There was no auto-scaling. Every timing is from one shared laptop. The two-machine k3s run (10 December, [multi-node guide](../deploy_multinode.md)) gave the same hash with executors on both machines, which shows distribution, not speed-up.

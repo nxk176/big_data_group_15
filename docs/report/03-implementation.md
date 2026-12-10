@@ -55,7 +55,9 @@ The target is **Kubernetes on one node** (k3s): the same objects a multi-node cl
 
 The whole pipeline ran this way on 23–24 November 2026 on two separate single-node setups (the macOS VM and the Windows laptop). Batch gave `visits.jsonl` SHA-256 `e9cd0334…`, identical to the local run. The stream from Kafka had 0 unexplained differences against batch. The second import of the updates applied nothing new. On the VM, a killed DataNode lost no block: reads continued and replication returned to 2 when the node came back. For development without Kubernetes, `scripts/demo_end_to_end.sh all` runs the same day through local HDFS, Kafka, MongoDB and the dashboard.
 
-Limits of this strategy: there is one node, so no high availability. MongoDB and Kafka run one replica each, without TLS. Host networking is a single-node shortcut. A multi-node cluster would need HDFS on node addresses, Spark pods on the pod network, and Kafka's advertised listeners per node.
+**Several machines.** `deploy/k3s/multinode-server.sh` and `multinode-worker.sh` turn the node into a cluster over Tailscale: HDFS listens on the node address, the worker runs a k3s agent and a DataNode, and `HARBORTRACE_SPARK_NODES=all` lets executors run on the worker while the driver stays on the main machine. On 10 December 2026 a teammate's MacBook (Ubuntu VM, arm64) joined. `multinode-check.sh` passed: every block of the check data had a replica on the worker, the batch executors ran on both machines (36 s), and `visits.jsonl` had the single-node SHA-256 `e9cd0334…` ([multi-node guide](../deploy_multinode.md)).
+
+Limits of this strategy: the main machine runs the k3s server, the NameNode, MongoDB and Kafka, so there is no high availability. MongoDB and Kafka run one replica each, without TLS. Streaming executors stay on the main machine, because they write update files locally. Host networking is kept from the single-node design.
 
 ## 3.4 Monitoring setup
 
