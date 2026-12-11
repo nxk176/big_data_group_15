@@ -52,10 +52,10 @@ Every setting gives the same 53,739 updates. With the same stream name, the old 
 
 | Experiment | Without | With | Same result |
 |---|---|---|---|
-| Three-day query (5–7 January, observations and vessels per day). Without: one flat copy. With: partitioned by `day`, as preparation publishes it | 15 files, 267.6 MB, 3,499,987 rows scanned | `PartitionFilters: [(day >= 2024-01-05), (day <= 2024-01-07)]`; 3 of 15 partitions, 52.0 MB, 717,824 rows scanned | yes |
-| Join of observations and reconciled visits on `mmsi` (sort-merge join, broadcast disabled), counted per port. Without: plain Parquet. With: both sides bucketed and sorted by `mmsi` into 8 buckets | 2 `Exchange hashpartitioning(mmsi)` before the join; 1.91–2.15 s over 3 runs | no shuffle before the join (`Bucketed: true` on both scans); 1.23–1.52 s; writing the two bucketed tables took 6.2 s once | yes: 33,169,974 observation-visit pairs |
+| Three-day query (5–7 January, observations and vessels per day). Without: one flat copy. With: partitioned by `day`, as preparation publishes it | 15 files selected (267.6 MB), 3,499,987 rows scanned | `PartitionFilters: [(day >= 2024-01-05), (day <= 2024-01-07)]`; 3 of 15 partitions selected (52.0 MB), 717,824 rows scanned | yes |
+| Join of observations and reconciled visits on `mmsi` (sort-merge join, broadcast disabled), counted per port. Without: plain Parquet. With: both sides bucketed and sorted by `mmsi` into 8 buckets | 2 `Exchange hashpartitioning(mmsi)` before the join; 1.91–2.15 s over 3 runs | no shuffle before the join (`Bucketed: true` on both scans); 1.23–1.52 s (median 1.29 s against 2.05 s); writing the two bucketed tables took 6.2 s once | yes: 33,169,974 observation-visit pairs |
 
-Pruning cut the bytes read by 5.1 times. At this size both queries take under half a second, so the time saved is not measurable here; it grows with the number of days outside the filter. Bucketing removes the two shuffles of every later join on `mmsi`, at the cost of writing the tables once. It pays when the same key is joined repeatedly. The batch engine has no join and reads whole periods, so it keeps the plain day partitions.
+Pruning cut the size of the files selected for the scan by 5.1 times, and the rows scanned by 4.9 times. Both queries took 0.43 s, so at this size no time is saved; it grows with the number of days outside the filter. Bucketing removes the two shuffles of every later join on `mmsi`, at the cost of writing the tables once. It pays when the same key is joined repeatedly. The batch engine has no join and reads whole periods, so it keeps the plain day partitions.
 
 **Memory and disk.**
 

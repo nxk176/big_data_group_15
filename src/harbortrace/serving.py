@@ -216,13 +216,37 @@ def build_manifest(visits: list[dict], *, run_id: str, rule_version: str, synthe
     }
 
 
+def normalize_batch_visit(doc: dict) -> dict:
+    """normalize_visit() plus the one time spelling the engine writes (extended ISO-8601, +00:00).
+
+    The batch reader filters and sorts these strings in MongoDB, which is time order only for one
+    spelling. Packaging and loading share this check.
+    """
+    visit = normalize_visit(doc)
+    for name in REQUIRED_TIMES + NULLABLE_TIMES:
+        if visit[name] is not None:
+            canonical = _iso(parse_utc(visit[name], name))
+            if canonical != visit[name]:
+                raise ValidationError(f"visit {visit['visit_id']}: {name} must be written as {canonical!r}, "
+                                      f"got {visit[name]!r}")
+    return visit
+
+
 def write_artifact(directory: Path, visits: list[dict], **manifest_args) -> Path:
     """Write an immutable artifact (used by fixtures and to package published engine output)."""
     directory = Path(directory)
     if directory.exists() and any(directory.iterdir()):
         raise FileExistsError(f"Artifact directory is not empty: {directory}")
+    # Apply the per-artifact checks of load_artifact() before creating anything, so the packager
+    # never leaves a complete-looking artifact that the loader rejects.
+    normalized = [normalize_batch_visit(v) for v in visits]
+    duplicates = [key for key, count in Counter(v["visit_id"] for v in normalized).items() if count > 1]
+    if duplicates:
+        raise ValidationError(f"duplicate visit_id values: {duplicates[:3]}")
+    rule_version = manifest_args.get("rule_version")
+    if any(v["rule_version"] != rule_version for v in normalized):
+        raise ValidationError(f"every visit must have rule_version {rule_version!r}")
     directory.mkdir(parents=True, exist_ok=True)
-    normalized = [normalize_visit(v) for v in visits]
     (directory / "visits.jsonl").write_bytes(visits_jsonl(normalized))
     manifest = build_manifest(normalized, **manifest_args)
     # The manifest is written last: its presence marks the artifact as complete.
@@ -261,7 +285,10 @@ def load_artifact(directory: Path | str) -> BatchArtifact:
             row = json.loads(line)
         except json.JSONDecodeError as error:
             raise ValidationError(f"visits.jsonl line {number}: invalid JSON") from error
-        visit = normalize_visit(row)
+        try:
+            visit = normalize_batch_visit(row)
+        except ValidationError as error:
+            raise ValidationError(f"visits.jsonl line {number}: {error}") from error
         if visit["rule_version"] != manifest["rule_version"]:
             raise ValidationError(f"visits.jsonl line {number}: rule_version differs from the manifest")
         visits.append(visit)
@@ -454,11 +481,6 @@ def _bulk_upsert(collection, documents: list[dict], batch_size: int = 1000):
             collection.bulk_write([ReplaceOne({"_id": d["_id"]}, d, upsert=True) for d in chunk], ordered=False)
 
 
-def covered_until(visits: Iterable[dict]) -> str | None:
-    """The newest inside observation of a batch: the generation is the authority up to this time."""
-    return max((v["last_inside"] for v in visits), default=None)
-
-
 def publish(db, artifact: BatchArtifact, *, owner: str, activate: bool = True,
             fail_after_visits: int | None = None, now: datetime | None = None) -> dict:
     """Load an artifact into an immutable generation, verify counts, then flip the pointer.
@@ -484,7 +506,6 @@ def publish(db, artifact: BatchArtifact, *, owner: str, activate: bool = True,
         "synthetic": artifact.manifest["synthetic"], "visits_sha256": artifact.manifest["visits_sha256"],
         "expected_visit_count": len(artifact.visits), "expected_aggregate_count": len(aggregates),
         "status_counts": artifact.manifest["status_counts"], "source": artifact.manifest.get("source", {}),
-        "covered_until": covered_until(artifact.visits),
         "started_at": _iso(now or utc_now()), "fence_token": token,
     }
     check_fence(db, token)
@@ -746,7 +767,22 @@ class VisitQuery:
     mmsi: str | None = None
     limit: int = 200
 
-    def mongo_filter(self) -> dict:
+    def time_bounds(self) -> tuple[datetime | None, datetime | None]:
+        start = parse_utc(self.start, "start") if self.start else None
+        end = parse_utc(self.end, "end") if self.end else None
+        if start and end and start >= end:
+            raise ValidationError("start must precede end")
+        return start, end
+
+    def matches_time(self, row: dict) -> bool:
+        """The first_inside bounds on a parsed instant, for records whose spelling may vary."""
+        start, end = self.time_bounds()
+        first = parse_utc(row["first_inside"], "first_inside")
+        return (start is None or first >= start) and (end is None or first < end)
+
+    def mongo_filter(self, *, times: bool = True) -> dict:
+        """MongoDB filter. String bounds on first_inside are exact only for canonical spellings
+        (batch artifacts); provisional visits pass times=False and use matches_time()."""
         query: dict[str, Any] = {}
         if self.port_id:
             query["port_id"] = str(self.port_id)
@@ -756,14 +792,13 @@ class VisitQuery:
             query["status"] = self.status
         if self.mmsi:
             query["mmsi"] = str(self.mmsi)
+        start, end = self.time_bounds()
         bounds = {}
-        if self.start:
-            bounds["$gte"] = _iso(parse_utc(self.start, "start"))
-        if self.end:
-            bounds["$lt"] = _iso(parse_utc(self.end, "end"))
-        if self.start and self.end and bounds["$gte"] >= bounds["$lt"]:
-            raise ValidationError("start must precede end")
-        if bounds:
+        if start:
+            bounds["$gte"] = _iso(start)
+        if end:
+            bounds["$lt"] = _iso(end)
+        if bounds and times:
             query["first_inside"] = bounds
         return query
 
@@ -773,7 +808,6 @@ class Reader:
 
     def __init__(self, db):
         self.db = db
-        self._covered_cache: dict[str, str | None] = {}
 
     def active_generation(self) -> dict | None:
         state = self.db[STATE].find_one({"_id": "active"})
@@ -836,7 +870,10 @@ class Reader:
 
         Pass the request's active_generation() result, including None before activation.
         """
-        visit_filter = query.mongo_filter()
+        # Stream producers may spell an instant in any ISO-8601 UTC form, and visit_id hashes the
+        # string as received, so the string is kept and times are filtered and ordered as instants.
+        visit_filter = query.mongo_filter(times=False)
+        query.time_bounds()  # reject invalid bounds before reading
         cohorts = list(self.db[COHORTS].find({}, {"applied": 0}))
         total = 0
 
@@ -850,41 +887,42 @@ class Reader:
                 if generation is None:
                     cursor = self.db[PROVISIONAL].find(match, {"_id": 0})
                 else:
-                    # The batch generation is the authority for the period it covers, so a
-                    # provisional visit that starts in that period is hidden even when late data
-                    # gave the batch visit another first observation and so another visit_id.
-                    # After that period, publish() keys batch rows by generation and visit ID:
-                    # look up the identity even when the batch corrected a field such as status.
-                    covered = self._covered_until(generation)
-                    after = {"first_inside": {"$gt": covered}} if covered else {}
-                    cursor = self.db[PROVISIONAL].aggregate([
-                        {"$match": {"$and": [match, after]} if after else match},
-                        {"$addFields": {"batch_key": {"$concat": [generation["_id"], ":", "$visit_id"]}}},
-                        {"$lookup": {"from": VISITS, "localField": "batch_key", "foreignField": "_id", "as": "batch"}},
-                        {"$match": {"batch.0": {"$exists": False}}},
-                        {"$project": {"_id": 0, "batch_key": 0, "batch": 0}},
-                    ])
+                    # When a batch visit of the same vessel at the same port has an inside interval
+                    # that intersects a provisional visit's (ends included), the batch result takes
+                    # priority, so the dashboard does not count the visit twice; this also holds when
+                    # late data moved the first observation and so changed the visit_id. The rule
+                    # needs no claim about which days or ports the batch read: a provisional visit
+                    # that no batch visit intersects stays visible. Times are parsed before they are
+                    # compared, so every ISO-8601 spelling the validator accepts compares correctly.
+                    rows = list(self.db[PROVISIONAL].find(match, {"_id": 0}))
+                    stays: dict[tuple[str, str], list[tuple[datetime, datetime]]] = {}
+                    for stay in self.db[VISITS].find(
+                            {"generation_id": generation["_id"], "mmsi": {"$in": sorted({r["mmsi"] for r in rows})}},
+                            {"_id": 0, "mmsi": 1, "port_id": 1, "first_inside": 1, "last_inside": 1}):
+                        stays.setdefault((stay["mmsi"], stay["port_id"]), []).append(
+                            (parse_utc(stay["first_inside"], "first_inside"), parse_utc(stay["last_inside"], "last_inside")))
+
+                    def superseded(row: dict) -> bool:
+                        batch = stays.get((row["mmsi"], row["port_id"]))
+                        if not batch:
+                            return False
+                        start = parse_utc(row["first_inside"], "first_inside")
+                        end = parse_utc(row["last_inside"], "last_inside")
+                        return any(first <= end and last >= start for first, last in batch)
+
+                    cursor = (row for row in rows if not superseded(row))
                 for row in cursor:
+                    if not query.matches_time(row):
+                        continue
                     total += 1
                     yield row
 
         limit = max(1, min(int(query.limit), 1000))
         rows = heapq.nsmallest(limit, visible_visits(),
-                              key=lambda row: (row["first_inside"], row["mmsi"], row["port_id"]))
+                              key=lambda row: (parse_utc(row["first_inside"], "first_inside"), row["mmsi"], row["port_id"]))
         return {"cohorts": [{"cohort_id": c["_id"], "seq": c["seq"], "emitted_at": c.get("emitted_at"),
                              "visit_count": c.get("visit_count", 0)} for c in cohorts],
                 "visits": rows, "total": total}
-
-    def _covered_until(self, generation: dict) -> str | None:
-        if generation.get("covered_until"):
-            return generation["covered_until"]
-        # Generations published before covered_until was stored: derive it once from their visits.
-        cache = self._covered_cache
-        if generation["_id"] not in cache:
-            newest = self.db[VISITS].find_one({"generation_id": generation["_id"]}, {"last_inside": 1},
-                                              sort=[("last_inside", -1)])
-            cache[generation["_id"]] = newest["last_inside"] if newest else None
-        return cache[generation["_id"]]
 
     def ports(self) -> list[str]:
         generation = self.active_generation()

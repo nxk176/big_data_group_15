@@ -398,11 +398,107 @@ def test_provisional_visit_with_a_changed_identity_is_hidden_in_the_batch_period
     # Late data moved the first observation: the batch visit has another visit_id than the stream's.
     batch_visit = next(v for v in gen_a.visits if v["mmsi"] == "990000001")
     moved = shifted(batch_visit, timedelta(minutes=10), status="candidate")
-    assert moved["first_inside"] <= serving.covered_until(gen_a.visits)
     serving.apply_update(db, provisional_update(visits=[moved, shifted(batch_visit, status="candidate")]))
     visible = serving.Reader(db).provisional(serving.VisitQuery(mmsi=batch_visit["mmsi"]))
     assert moved["visit_id"] not in [v["visit_id"] for v in visible["visits"]]
     assert visible["total"] == 1
+
+
+def test_provisional_visits_that_no_batch_visit_overlaps_stay_visible(db, gen_a):
+    serving.publish(db, gen_a, owner="test")
+    visit = next(v for v in gen_a.visits if v["mmsi"] == "990000001")  # 00:00-00:10 at 4120
+    overlapping = shifted(visit, timedelta(minutes=5), status="candidate")
+    earlier = shifted(visit, timedelta(days=-2), status="candidate")
+    evening = shifted(visit, timedelta(hours=20), status="candidate")  # same day, after the batch visit
+    other_port = dict(overlapping, port_id="9999")
+    other_vessel = dict(overlapping, mmsi="990000099")
+    for row in (other_port, other_vessel):
+        row["visit_id"] = digest(row["mmsi"], row["port_id"], row["first_inside"], row["rule_version"])
+    serving.apply_update(db, provisional_update(visits=[overlapping, earlier, evening, other_port, other_vessel]))
+    visible = {v["visit_id"] for v in serving.Reader(db).provisional(serving.VisitQuery())["visits"]}
+    assert visible == {earlier["visit_id"], evening["visit_id"], other_port["visit_id"], other_vessel["visit_id"]}
+
+
+def test_overlap_compares_instants_not_spellings(db, gen_a):
+    # A provisional visit stored by an earlier version in basic ISO-8601 (20240101T...) still
+    # intersects the batch visit; its visit_id keeps hashing the string as received.
+    serving.publish(db, gen_a, owner="test")
+    visit = next(v for v in gen_a.visits if v["mmsi"] == "990000001")  # 00:00-00:10 at 4120
+    row = shifted(visit, timedelta(minutes=5), status="candidate")
+    for name in serving.REQUIRED_TIMES + serving.NULLABLE_TIMES:
+        if row[name]:
+            row[name] = row[name].replace("-", "", 2)
+    row["visit_id"] = digest(row["mmsi"], row["port_id"], row["first_inside"], row["rule_version"])
+    assert row["first_inside"].startswith("20240101T")
+    update = provisional_update(visits=[row])
+    serving.apply_update(db, update)
+    serving.apply_update(db, update)  # a replay of the accepted update is still accepted
+    assert serving.Reader(db).provisional(serving.VisitQuery())["total"] == 0
+
+
+def basic_spelling(row: dict) -> dict:
+    """The same visit with its times in basic ISO-8601 (20240101T...), as an older producer may send."""
+    row = dict(row)
+    for name in serving.REQUIRED_TIMES + serving.NULLABLE_TIMES:
+        if row[name]:
+            row[name] = row[name].replace("-", "", 2)
+    row["visit_id"] = digest(row["mmsi"], row["port_id"], row["first_inside"], row["rule_version"])
+    return row
+
+
+def test_provisional_date_filter_and_order_use_instants_not_spellings(db, gen_a):
+    serving.publish(db, gen_a, owner="test")
+    visit = next(v for v in gen_a.visits if v["mmsi"] == "990000001")  # batch 00:00-00:10
+    early = basic_spelling(shifted(visit, timedelta(minutes=20), status="candidate"))   # 00:20
+    late = shifted(visit, timedelta(minutes=40), status="candidate")                    # 00:40
+    serving.apply_update(db, provisional_update(visits=[late, early]))
+    reader = serving.Reader(db)
+    order = [v["visit_id"] for v in reader.provisional(serving.VisitQuery())["visits"]]
+    assert order == [early["visit_id"], late["visit_id"]]
+    day = reader.provisional(serving.VisitQuery(start="2024-01-01T00:00:00Z", end="2024-01-02T00:00:00Z"))
+    assert day["total"] == 2
+    first = reader.provisional(serving.VisitQuery(limit=1))["visits"]
+    assert [v["visit_id"] for v in first] == [early["visit_id"]]
+    assert first[0]["first_inside"] == early["first_inside"]  # the hashed string is kept
+
+
+def test_batch_artifact_requires_the_engine_spelling(tmp_path, gen_a):
+    rows = [basic_spelling(gen_a.visits[0]), *gen_a.visits[1:]]
+    payload = serving.visits_jsonl(rows)
+    (tmp_path / "visits.jsonl").write_bytes(payload)
+    manifest = dict(gen_a.manifest, visits_sha256=serving.sha256_bytes(payload))
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(serving.ValidationError, match="must be written as"):
+        serving.load_artifact(tmp_path)
+
+
+def test_packaging_rejects_what_loading_would_reject(tmp_path, gen_a):
+    rows = [basic_spelling(gen_a.visits[0]), *gen_a.visits[1:]]
+    target = tmp_path / "artifact"
+    with pytest.raises(serving.ValidationError, match="must be written as"):
+        serving.write_artifact(target, rows, run_id="basic", rule_version=rows[0]["rule_version"],
+                               synthetic=True, created_at="2024-01-03T00:00:00+00:00")
+    assert not target.exists()  # nothing written, so no complete-looking artifact
+    args = dict(rule_version=gen_a.manifest["rule_version"], synthetic=True, created_at="2024-01-03T00:00:00+00:00")
+    with pytest.raises(serving.ValidationError, match="duplicate visit_id"):
+        serving.write_artifact(target, [*gen_a.visits, gen_a.visits[0]], run_id="dup", **args)
+    with pytest.raises(serving.ValidationError, match="rule_version"):
+        serving.write_artifact(target, list(gen_a.visits), run_id="rule", **{**args, "rule_version": "other"})
+    assert not target.exists()
+    good = serving.write_artifact(tmp_path / "good", list(gen_a.visits), run_id="good",
+                                  rule_version=gen_a.manifest["rule_version"], synthetic=True,
+                                  created_at="2024-01-03T00:00:00+00:00")
+    assert len(serving.load_artifact(good).visits) == len(gen_a.visits)
+
+
+def test_intervals_that_touch_count_as_intersecting(db, gen_a):
+    serving.publish(db, gen_a, owner="test")
+    visit = next(v for v in gen_a.visits if v["mmsi"] == "990000001")  # ends 00:10:00
+    touching = shifted(visit, timedelta(minutes=10), status="candidate")
+    after = shifted(visit, timedelta(minutes=10, microseconds=1), status="candidate")
+    serving.apply_update(db, provisional_update(visits=[touching, after]))
+    visible = [v["visit_id"] for v in serving.Reader(db).provisional(serving.VisitQuery())["visits"]]
+    assert visible == [after["visit_id"]]
 
 
 def test_provisional_filters_and_page_limit_apply_to_uncovered_visits(db, gen_a):
