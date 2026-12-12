@@ -9,6 +9,8 @@ set -euo pipefail
 # Programs on the main machine can still use hdfs://127.0.0.1:9000: the NameNode binds every address.
 # A DataNode is registered under the address it connects from, so its blocks are served to clients
 # on other machines at a reachable address instead of 127.0.0.1.
+# Worker addresses (Tailscale 100.x) often have no reverse DNS name on the main machine, so the
+# NameNode accepts a DataNode by IP (ip-hostname-check off) instead of refusing it.
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 main_ip="${1:?usage: $0 <main-ip>}"
 if [[ ! "$main_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -22,7 +24,7 @@ sed "s#hdfs://127.0.0.1:9000#hdfs://$main_ip:9000#" "$deploy_dir/core-site.xml" 
 sed -e "s#<value>127.0.0.1:9000</value>#<value>$main_ip:9000</value>#" \
     -e "s#<value>127.0.0.1:9870</value>#<value>0.0.0.0:9870</value>#" \
     -e "s#<value>127.0.0.1:\(98[0-9][0-9]\)</value>#<value>0.0.0.0:\1</value>#g" \
-    -e "s#</configuration>#  <property><name>dfs.namenode.rpc-bind-host</name><value>0.0.0.0</value></property>\n</configuration>#" \
+    -e "s#</configuration>#  <property><name>dfs.namenode.rpc-bind-host</name><value>0.0.0.0</value></property>\n  <property><name>dfs.namenode.datanode.registration.ip-hostname-check</name><value>false</value></property>\n</configuration>#" \
     "$deploy_dir/hdfs-site.xml" >"$conf/hdfs-site.xml"
 grep -q "hdfs://$main_ip:9000" "$conf/core-site.xml"
 grep -q "<value>$main_ip:9000</value>" "$conf/hdfs-site.xml"

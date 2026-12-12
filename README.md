@@ -12,19 +12,17 @@ The [system architecture](docs/week03_architecture.md) and the [data contracts](
 
 The final [report](docs/report/README.md) contains the problem definition, architecture, implementation and thirteen lessons learned.
 
-<a id="team-responsibilities-and-weekly-contributions"></a>
+## Components
 
-## Team responsibilities
+HarborTrace has three components. They meet only at the versioned data contracts, so each one is developed and tested against small labelled fixtures (sample inputs with expected behavior) and connected to the real upstream output at integration. Synthetic examples verify behavior; real-data conclusions require real-data evaluation.
 
-Group 15 assigns one major component to each member. Each owner is responsible for the design, implementation, tests, documentation and demonstration of their component.
+| Component | Responsibilities |
+|---|---|
+| **Data and infrastructure** | Source acquisition and quality, spatial assignment, HDFS, Kafka replay, deployment, infrastructure monitoring and recovery |
+| **Processing engine** | Spark batch and streaming, visit reconstruction, late-data reconciliation, correctness checks and processing performance |
+| **Serving and analytics** | MongoDB result storage and publication, dashboard, Spark analytics, model evaluation and application monitoring |
 
-| Member | Owned component | Responsibilities |
-|---|---|---|
-| Nguyen Xuan Khai — 20235508 | **Processing engine** | Spark batch and streaming, visit reconstruction, late-data reconciliation, correctness checks and processing performance |
-| Do Dang Vu — 20235578 | **Data and infrastructure** | Source acquisition and quality, spatial assignment, HDFS, Kafka replay, deployment, infrastructure monitoring and recovery |
-| Nguyen Quang Huy — 20235505 | **Serving and analytics** | MongoDB result storage and publication, dashboard, Spark analytics, model evaluation and application monitoring |
-
-The components meet only at the versioned data contracts, so each owner develops and tests against small labelled fixtures (sample inputs with expected behavior) and connects to the real upstream output at integration. Synthetic examples verify behavior; real-data conclusions require real-data evaluation. Members author their own changes and review one another's; an integration defect is fixed by the owner of the affected component.
+Group 15; members and the task split are in [docs/work.md](docs/work.md).
 
 ## Setup
 
@@ -42,7 +40,7 @@ python -m pytest -q
 
 The commands below use committed fixtures and need no running service unless stated.
 
-## Data and infrastructure — Do Dang Vu
+## Data and infrastructure
 
 Validates position records, assigns ports from the USACE boundaries, quarantines rejected rows, and publishes canonical observations (normalized position records) and replay messages. Canonical data is stored in HDFS with verified readback; replay messages are the Kafka input of the streaming engine.
 
@@ -54,9 +52,13 @@ PYTHONPATH=src python scripts/data_storage.py kafka-publish      # needs a runni
 PYTHONPATH=src python scripts/data_storage.py spark-prepare      # Spark preparation, compared row for row with the above
 ```
 
+Fifteen named dirty-data scenarios (malformed identity, missing time, the 181/91 "not available" position, duplicates, same-instant conflicts, a position spike, a signal gap, boundary jitter, out-of-order arrival and more) run through the same production functions and are unit tests; each records the alternatives considered and why the rule was chosen (`PYTHONPATH=src python scripts/dirty_scenarios.py`, and the dashboard's *Data quality lab* at `/quality`).
+
 The synthetic source accounts for 14 rows: 7 canonical, 3 invalid, 1 duplicate, 2 conflicting and 1 outside the region. On the real 1 January replay, all 236,213 messages published to Kafka were read back with identical accounting, also after a broker restart, and the streaming engine produced the same 370 visit identifiers from that topic as batch. Spark preparation equals the single-process preparation row for row on the real day and stores day-partitioned canonical data on HDFS with two replicas: fifteen days for every usable port (105,953,905 observations, 15.6 GB) in 21 minutes on one laptop. The whole pipeline also runs on single-node Kubernetes (k3s): MongoDB, Kafka, the dashboard and every Spark job as pods, HDFS with two DataNodes on the node. Guides: [HarborTrace on k3s](docs/deploy_k3s.md), [HDFS and Kafka on a new machine](docs/services_quickstart.md), [data and infrastructure](docs/data_infrastructure.md) (fixtures, portable HDFS and Kafka scripts, readback and replay results, limits) and [ingestion and spatial preparation](docs/week05_ingestion.md) (processing path, real pilot of 7,293,408 source rows, acquisition command).
 
-## Processing engine — Nguyen Xuan Khai
+**Several machines.** On 12 December 2026 three machines formed one k3s cluster over Tailscale, with an HDFS DataNode on each and replication 3. The batch engine gave the single-machine result with executors on one, two and three machines, and finished with the same result when a worker was lost mid-job. `deploy/k3s/demo.sh` runs each case with one command, and the dashboard page `/cluster` shows executors, tasks and DataNodes per machine while it happens ([multi-node guide](docs/deploy_multinode.md)).
+
+## Processing engine
 
 Turns canonical observations into the completed-batch artifact that serving imports, and replay messages into provisional updates with Spark Structured Streaming. Streaming state per vessel is bounded: observations wait in a buffer until the event-time watermark passes them, then feed constant-size visit state machines and are discarded.
 
@@ -65,11 +67,11 @@ PYTHONPATH=src python scripts/engine_batch.py --fixture
 PYTHONPATH=src python scripts/engine_stream.py --fixture
 ```
 
-On one laptop, batch reconstructed 5,081 visits from 3,264,274 real observations (2–15 January 2024), and streaming replayed 236,213 real messages for 1 January from files and from Kafka, producing the same 370 visit identifiers as batch. The [processing engine guide](docs/processing_engine.md) gives the design, commands, measurements, late-arrival and restart experiments, and limits. The same jobs run as Spark pods on k3s against HDFS, Kafka and MongoDB. On 10 December a second machine joined the cluster over Tailscale; batch executors ran on both machines, read HDFS blocks replicated to both, and gave the same SHA-256 as one node ([multi-node guide](docs/deploy_multinode.md)).
+On one laptop, batch reconstructed 5,081 visits from 3,264,274 real observations (2–15 January 2024), and streaming replayed 236,213 real messages for 1 January from files and from Kafka, producing the same 370 visit identifiers as batch. The [processing engine guide](docs/processing_engine.md) gives the design, commands, measurements, late-arrival and restart experiments, and limits. The same jobs run as Spark pods on k3s against HDFS, Kafka and MongoDB. Further machines join the cluster over Tailscale: on 10 December batch executors ran on two machines, read HDFS blocks replicated to both, and gave the same SHA-256 as one node; a third machine joined on 11 December ([multi-node guide](docs/deploy_multinode.md)).
 
 The first batch slice (repartition by MMSI, the Maritime Mobile Service Identity; sort within partitions; apply the visit state machine) is still runnable with `PYTHONPATH=src python scripts/week04_checkpoint.py`. It checks five synthetic scenarios and one real excerpt visit; the [demo guide](docs/week04_demo_guide.md) explains each result.
 
-## Serving and analytics — Nguyen Quang Huy
+## Serving and analytics
 
 Validates completed batch outputs and publishes them as immutable MongoDB generations with a single active pointer, applies provisional streaming updates, serves a read-only dashboard and runs Spark analytics (window functions, pivot/unpivot, UDF and custom aggregates, join plans, time series, MLlib behind a usable-sample gate, and a port-transition graph).
 
@@ -103,7 +105,6 @@ The [week-6 serving evidence](docs/week06_serving.md) records 12 passing integra
 
 The [weeks 7–15 evidence](docs/serving_evidence.md) records directory imports, concurrency fixes, consistent dashboard filters, and analytics execution.
 It includes local MongoDB/HTTP measurements and a small real AIS integration example.
-Huy's [report contribution](docs/serving_report.md) and [presentation source](docs/serving_presentation.md) are the drafts of 20 November; their status tables list what was done afterwards. The final text is in the [report](docs/report/README.md).
 
 ## Data and design references
 
@@ -116,4 +117,4 @@ The full 1 January NOAA pilot is stored locally: 7,293,408 source rows and 235,7
 
 ## Provenance
 
-A fuller prototype was built locally before the repository's first commit; commits record reviewed changes, not the dates code was first written. Development used AI coding assistants (Codex and Claude); each owner reviews and tests the code of their component. Bulk datasets, environments, credentials and generated reports are excluded from Git.
+A fuller prototype was built locally before the repository's first commit; commits record reviewed changes, not the dates code was first written. Development used AI coding assistants (Codex and Claude); every change was reviewed and tested before it was merged. Bulk datasets, environments, credentials and generated reports are excluded from Git.

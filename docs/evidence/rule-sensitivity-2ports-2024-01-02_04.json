@@ -1,0 +1,145 @@
+{
+  "input": [
+    "2024-01-02",
+    "2024-01-03",
+    "2024-01-04"
+  ],
+  "ports": [
+    "4110",
+    "4120"
+  ],
+  "vessels": 268,
+  "observations": 379587,
+  "defaults": {
+    "confirm_minutes": 10,
+    "exit_minutes": 10,
+    "max_gap_minutes": 30
+  },
+  "check_against_spark": {
+    "reference_visits_for_these_ports": 840,
+    "same_visit_ids_as_reference": true,
+    "same_statuses_as_reference": true
+  },
+  "results": {
+    "default": {
+      "visits": 840,
+      "reconciled": 643,
+      "candidates": 197,
+      "median_reconciled_minutes": 205.2,
+      "short_excursion_or_boundary_jitter": 74,
+      "long_gap_unknown_continuity": 134
+    },
+    "confirm_minutes": {
+      "5": {
+        "visits": 840,
+        "reconciled": 685,
+        "candidates": 155,
+        "median_reconciled_minutes": 182.6,
+        "short_excursion_or_boundary_jitter": 74,
+        "long_gap_unknown_continuity": 134
+      },
+      "10": {
+        "visits": 840,
+        "reconciled": 643,
+        "candidates": 197,
+        "median_reconciled_minutes": 205.2,
+        "short_excursion_or_boundary_jitter": 74,
+        "long_gap_unknown_continuity": 134
+      },
+      "15": {
+        "visits": 840,
+        "reconciled": 620,
+        "candidates": 220,
+        "median_reconciled_minutes": 230.0,
+        "short_excursion_or_boundary_jitter": 74,
+        "long_gap_unknown_continuity": 134
+      },
+      "20": {
+        "visits": 840,
+        "reconciled": 589,
+        "candidates": 251,
+        "median_reconciled_minutes": 260.9,
+        "short_excursion_or_boundary_jitter": 74,
+        "long_gap_unknown_continuity": 134
+      },
+      "30": {
+        "visits": 840,
+        "reconciled": 547,
+        "candidates": 293,
+        "median_reconciled_minutes": 309.7,
+        "short_excursion_or_boundary_jitter": 74,
+        "long_gap_unknown_continuity": 134
+      }
+    },
+    "exit_minutes": {
+      "5": {
+        "visits": 862,
+        "reconciled": 645,
+        "candidates": 217,
+        "median_reconciled_minutes": 205.2,
+        "short_excursion_or_boundary_jitter": 58,
+        "long_gap_unknown_continuity": 132
+      },
+      "10": {
+        "visits": 840,
+        "reconciled": 643,
+        "candidates": 197,
+        "median_reconciled_minutes": 205.2,
+        "short_excursion_or_boundary_jitter": 74,
+        "long_gap_unknown_continuity": 134
+      },
+      "20": {
+        "visits": 808,
+        "reconciled": 634,
+        "candidates": 174,
+        "median_reconciled_minutes": 205.5,
+        "short_excursion_or_boundary_jitter": 95,
+        "long_gap_unknown_continuity": 136
+      },
+      "30": {
+        "visits": 786,
+        "reconciled": 627,
+        "candidates": 159,
+        "median_reconciled_minutes": 204.9,
+        "short_excursion_or_boundary_jitter": 102,
+        "long_gap_unknown_continuity": 140
+      }
+    },
+    "max_gap_minutes": {
+      "15": {
+        "visits": 1181,
+        "reconciled": 939,
+        "candidates": 242,
+        "median_reconciled_minutes": 174.0,
+        "short_excursion_or_boundary_jitter": 75,
+        "long_gap_unknown_continuity": 476
+      },
+      "30": {
+        "visits": 840,
+        "reconciled": 643,
+        "candidates": 197,
+        "median_reconciled_minutes": 205.2,
+        "short_excursion_or_boundary_jitter": 74,
+        "long_gap_unknown_continuity": 134
+      },
+      "60": {
+        "visits": 790,
+        "reconciled": 603,
+        "candidates": 187,
+        "median_reconciled_minutes": 202.2,
+        "short_excursion_or_boundary_jitter": 73,
+        "long_gap_unknown_continuity": 84
+      },
+      "120": {
+        "visits": 768,
+        "reconciled": 596,
+        "candidates": 172,
+        "median_reconciled_minutes": 210.8,
+        "short_excursion_or_boundary_jitter": 72,
+        "long_gap_unknown_continuity": 61
+      }
+    }
+  },
+  "visits_sha256_default": "86ca5bfaedd8bb30d3b99e4ff5d1af1ecbe3ddf41b0d187734aada631f640e08",
+  "seconds": 17.3
+}

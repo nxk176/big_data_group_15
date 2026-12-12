@@ -4,7 +4,7 @@ set -euo pipefail
 # Checks and records a multi-node run, on the main machine, after multinode-server.sh, a worker's
 # multinode-worker.sh, and HDFS started with the cluster configuration:
 #   export HADOOP_CONF_DIR=$(deploy/native/hdfs-cluster-conf.sh <main-ip> | cut -d= -f2)
-#   HARBORTRACE_DATANODES=2 deploy/native/hdfs-start.sh
+#   deploy/native/hdfs-start.sh   (one DataNode per machine)
 #   deploy/k3s/multinode-check.sh [--canonical /harbortrace/canonical/<run>] [--reference data/engine/<run>] [--run-id <run>]
 # Steps: nodes and labels; cluster network from the worker (DNS, NameNode); Spark Python packages
 # on the worker; a third HDFS replica of the canonical data placed on the worker; the batch engine
@@ -61,8 +61,8 @@ done
 
 say ""
 say "2. Spark Python packages on the workers"
-for _ in $workers; do
-  HARBORTRACE_DEPS_NODE=worker "$here/spark-python-deps.sh" >"$out/python-deps.log" 2>&1 || fail "see $out/python-deps.log"
+for worker in $workers; do
+  HARBORTRACE_DEPS_NODE="$worker" "$here/spark-python-deps.sh" >"$out/python-deps.log" 2>&1 || fail "see $out/python-deps.log"
 done
 tail -1 "$out/python-deps.log" | tee -a "$summary"
 
@@ -73,10 +73,12 @@ for worker in $workers; do
   worker_ip="$(kubectl get node "$worker" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')"
   hdfs dfsadmin -report 2>/dev/null | grep -q "^Name: $worker_ip:" || fail "no DataNode of $worker ($worker_ip) is live"
 done
-hdfs dfs -setrep -w 3 "$canonical" >"$out/setrep.log" 2>&1 || fail "see $out/setrep.log"
+# One replica per live DataNode, so every worker holds every block whatever the number of workers.
+replication="$(hdfs dfsadmin -report 2>/dev/null | sed -n "s/^Live datanodes (\([0-9]*\)).*/\1/p")"
+hdfs dfs -setrep -w "$replication" "$canonical" >"$out/setrep.log" 2>&1 || fail "see $out/setrep.log"
 hdfs fsck "$canonical" -files -blocks -locations >"$out/fsck.txt" 2>/dev/null || true
 blocks="$(grep -c 'len=' "$out/fsck.txt" || true)"
-say "  $canonical: $blocks blocks, replication 3; $(grep -E 'Status:' "$out/fsck.txt" | head -1 | tr -s ' ')"
+say "  $canonical: $blocks blocks, replication $replication; $(grep -E 'Status:' "$out/fsck.txt" | head -1 | tr -s ' ')"
 for worker in $workers; do
   worker_ip="$(kubectl get node "$worker" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')"
   on_worker="$(grep 'len=' "$out/fsck.txt" | grep -c "$worker_ip:" || true)"
@@ -88,19 +90,23 @@ say ""
 say "4. Batch engine with executors on every node"
 export SPARK_SUBMIT="${SPARK_SUBMIT:-$project_root/.venv/bin/spark-submit}"
 run_out="$HARBORTRACE_DATA_DIR/engine/multinode-$stamp"
-kubectl -n harbortrace get pods -l spark-role=executor -o wide -w --no-headers >"$out/executors.txt" 2>&1 &
+export HARBORTRACE_RUN_ID="multinode-$stamp"   # only the executors of this job are counted
+expected="$(kubectl get nodes --no-headers | awk '$2 == "Ready" {print $1}' | sort | tr '\n' ' ')"
+kubectl -n harbortrace get pods -l "spark-role=executor,harbortrace-run=$HARBORTRACE_RUN_ID" -o wide -w --no-headers >"$out/executors.txt" 2>&1 &
 watcher=$!
 start=$(date +%s)
-HARBORTRACE_SPARK_NODES=all SPARK_EXECUTORS="${SPARK_EXECUTORS:-2}" SPARK_EXECUTOR_CORES="${SPARK_EXECUTOR_CORES:-2}" \
-  "$here/spark-submit.sh" scripts/engine_batch.py --real --run-id "$run_id" --ports 4120 4110 \
+HARBORTRACE_SPARK_NODES=all SPARK_EXECUTORS="${SPARK_EXECUTORS:-$(kubectl get nodes --no-headers | wc -l)}" SPARK_EXECUTOR_CORES="${SPARK_EXECUTOR_CORES:-2}" \
+  "$here/spark-submit.sh" scripts/engine_batch.py ${HARBORTRACE_SPARK_UI:+--spark-ui} --real --run-id "$run_id" --ports 4120 4110 \
   --input "hdfs://$main_ip:9000$canonical" --output "$run_out" --partitions 4 >"$out/batch.log" 2>&1 \
   || { kill "$watcher" 2>/dev/null || true; fail "batch failed, see $out/batch.log"; }
 elapsed=$(( $(date +%s) - start ))
 kill "$watcher" 2>/dev/null || true
 nodes_used="$(awk '$3 == "Running" {print $7}' "$out/executors.txt" | sort -u | tr '\n' ' ')"
 say "  executors ran on: $nodes_used"
+say "  Ready nodes:       $expected"
 say "  time: ${elapsed} s"
-[[ "$(wc -w <<<"$nodes_used")" -ge 2 ]] || fail "executors did not run on more than one node"
+missing="$(comm -23 <(tr ' ' '\n' <<<"$expected" | grep . | sort) <(tr ' ' '\n' <<<"$nodes_used" | grep . | sort -u) | tr '\n' ' ')"
+[[ -z "$missing" && "$(wc -w <<<"$expected")" -ge 2 ]] || fail "no executor ran on: ${missing:-(fewer than two Ready nodes)}"
 got="$(sha_of 256 <"$run_out/visits.jsonl")"
 want="$(sha_of 256 <"$reference/visits.jsonl")"
 say "  visits_sha256 multi-node:  $got"

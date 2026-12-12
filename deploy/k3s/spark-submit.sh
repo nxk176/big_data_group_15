@@ -107,6 +107,8 @@ exec "$spark_submit" "${packages[@]}" \
   --conf spark.driver.memory="${SPARK_DRIVER_MEMORY:-2g}" \
   --conf spark.kubernetes.driver.label.app=harbortrace-spark \
   --conf spark.kubernetes.executor.label.app=harbortrace-spark \
+  --conf spark.kubernetes.driver.label.harbortrace-run="${HARBORTRACE_RUN_ID:-none}" \
+  --conf spark.kubernetes.executor.label.harbortrace-run="${HARBORTRACE_RUN_ID:-none}" \
   --conf spark.kubernetes.submission.waitAppCompletion=true \
   --conf spark.driver.port=7078 \
   --conf spark.driver.blockManager.port=7079 \

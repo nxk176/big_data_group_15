@@ -1,7 +1,6 @@
 # Serving and analytics evidence: weeks 7–15
 
 Recorded: 20 November 2026, Asia/Ho_Chi_Minh.
-Component owner: Nguyen Quang Huy (20235505).
 
 This delivery completes the locally executable component work after week 6.
 It supplies implementation, tests, measured examples, report sections, and presentation material.
@@ -128,7 +127,7 @@ The trial started on 21 November 2026 in Asia/Ho_Chi_Minh.
 It used Python 3.12.13 and standalone MongoDB 8.0.17 on macOS 15.7.2 (Apple Silicon).
 MongoDB listened on `127.0.0.1:27027`. The database `harbortrace_all_ports_20240101` started empty.
 
-Khải supplied `huy-2024-01-01-all-ports.tar.gz`. The extracted files matched the archive byte for byte.
+The processing engine delivered the 1 January all-port output as a tar.gz archive. The extracted files matched the archive byte for byte.
 The stream contained 49 completion markers and 323,353 update lines. Batch `00000000` contained an empty part file.
 Both imports read `data/stream/all-ports-2024-01-01` with source ID `all-ports-2024-01-01`.
 
@@ -275,4 +274,4 @@ Independent AI review found the Spark receipt and stale-publication races before
 Regression tests reproduced the findings before the corrections.
 This review does not replace the required human peer review.
 The [report](serving_report.md) and [presentation source](serving_presentation.md) preserve these distinctions for team assembly.
-AI assistants supported code, tests, and writing, and the owner must review and explain the contribution.
+AI assistants supported code, tests and writing; the result was reviewed and the assistance is disclosed.

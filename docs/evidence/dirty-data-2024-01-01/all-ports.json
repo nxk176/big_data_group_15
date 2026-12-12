@@ -1,0 +1,207 @@
+{
+  "canonical": "canonical",
+  "visits_artifact": "all-ports-2024-01-01",
+  "preparation": {
+    "quarantine_by_reason": {},
+    "accounting": null
+  },
+  "position_jumps": {
+    "observations": 7293107,
+    "vessels": 14857,
+    "consecutive_pairs": 7278250,
+    "pairs_over_50_knots": 1622,
+    "vessels_over_50_knots": 129,
+    "pairs_over_100_knots": 1415,
+    "vessels_over_100_knots": 94,
+    "pairs_over_500_knots": 1121,
+    "vessels_over_500_knots": 68,
+    "vessels_with_3_or_more_jumps_over_500_knots": 29,
+    "share_pairs_over_50_knots": 0.000223,
+    "isolated_spikes": 900,
+    "isolated_spikes_inside_a_port": 344,
+    "spikes_inside_a_port_with_both_neighbours_in_that_port": 53,
+    "spikes_that_enter_a_port_the_neighbours_are_not_in": 291,
+    "what_the_visit_rules_made_of_spikes_inside_a_port": {
+      "reconciled_with_other_observations": 242,
+      "candidate_single_observation": 66,
+      "candidate_with_other_observations": 36
+    }
+  },
+  "visit_noise": {
+    "visits": 20487,
+    "by_station_type": {
+      "ship": 20467,
+      "craft_of_a_ship_98x": 12,
+      "invalid_country_code": 4,
+      "distress_beacon_97x": 2,
+      "handheld_8x": 1,
+      "aid_to_navigation_99x": 1
+    },
+    "non_ship_visits": [
+      {
+        "mmsi": "103669999",
+        "port_id": "2440",
+        "type": "invalid_country_code",
+        "status": "reconciled",
+        "hours": 23.94
+      },
+      {
+        "mmsi": "123456789",
+        "port_id": "1911",
+        "type": "invalid_country_code",
+        "status": "reconciled",
+        "hours": 16.65
+      },
+      {
+        "mmsi": "155017179",
+        "port_id": "1911",
+        "type": "invalid_country_code",
+        "status": "reconciled",
+        "hours": 0.61
+      },
+      {
+        "mmsi": "155017179",
+        "port_id": "1992",
+        "type": "invalid_country_code",
+        "status": "reconciled",
+        "hours": 1.15
+      },
+      {
+        "mmsi": "856583816",
+        "port_id": "398",
+        "type": "handheld_8x",
+        "status": "reconciled",
+        "hours": 1.75
+      },
+      {
+        "mmsi": "970283911",
+        "port_id": "2031",
+        "type": "distress_beacon_97x",
+        "status": "candidate",
+        "hours": 0.0
+      },
+      {
+        "mmsi": "972571733",
+        "port_id": "3204",
+        "type": "distress_beacon_97x",
+        "status": "reconciled",
+        "hours": 0.52
+      },
+      {
+        "mmsi": "982000000",
+        "port_id": "2255",
+        "type": "craft_of_a_ship_98x",
+        "status": "candidate",
+        "hours": 0.16
+      },
+      {
+        "mmsi": "982000000",
+        "port_id": "2255",
+        "type": "craft_of_a_ship_98x",
+        "status": "reconciled",
+        "hours": 0.77
+      },
+      {
+        "mmsi": "982000000",
+        "port_id": "2255",
+        "type": "craft_of_a_ship_98x",
+        "status": "reconciled",
+        "hours": 0.72
+      },
+      {
+        "mmsi": "982000000",
+        "port_id": "2255",
+        "type": "craft_of_a_ship_98x",
+        "status": "candidate",
+        "hours": 0.16
+      },
+      {
+        "mmsi": "982000000",
+        "port_id": "2255",
+        "type": "craft_of_a_ship_98x",
+        "status": "reconciled",
+        "hours": 0.86
+      },
+      {
+        "mmsi": "982000000",
+        "port_id": "2255",
+        "type": "craft_of_a_ship_98x",
+        "status": "reconciled",
+        "hours": 0.61
+      },
+      {
+        "mmsi": "982000000",
+        "port_id": "2255",
+        "type": "craft_of_a_ship_98x",
+        "status": "candidate",
+        "hours": 0.04
+      },
+      {
+        "mmsi": "982000000",
+        "port_id": "2255",
+        "type": "craft_of_a_ship_98x",
+        "status": "reconciled",
+        "hours": 1.27
+      },
+      {
+        "mmsi": "982000000",
+        "port_id": "2255",
+        "type": "craft_of_a_ship_98x",
+        "status": "candidate",
+        "hours": 0.11
+      },
+      {
+        "mmsi": "983192017",
+        "port_id": "1992",
+        "type": "craft_of_a_ship_98x",
+        "status": "reconciled",
+        "hours": 1.06
+      },
+      {
+        "mmsi": "983192017",
+        "port_id": "1992",
+        "type": "craft_of_a_ship_98x",
+        "status": "reconciled",
+        "hours": 1.05
+      },
+      {
+        "mmsi": "983195000",
+        "port_id": "1989",
+        "type": "craft_of_a_ship_98x",
+        "status": "reconciled",
+        "hours": 0.65
+      },
+      {
+        "mmsi": "999999999",
+        "port_id": "1911",
+        "type": "aid_to_navigation_99x",
+        "status": "candidate",
+        "hours": 0.0
+      }
+    ],
+    "by_status": {
+      "reconciled": 16752,
+      "candidate": 3735
+    },
+    "candidates_with_at_most_2_observations": 2738,
+    "quality_flags": {
+      "right_censored": 13651,
+      "left_censored": 13418,
+      "source_ids_sampled": 13164,
+      "input_range_ended": 8209,
+      "near_boundary": 7172,
+      "long_gap_unknown_continuity": 5442,
+      "insufficient_confirmation": 3735,
+      "short_excursion_or_boundary_jitter": 2267,
+      "boundary_topology_repaired": 1098,
+      "ambiguous_observation": 89,
+      "suspicious_sog": 6
+    }
+  },
+  "visits_of_vessels_with_repeated_impossible_jumps": {
+    "vessels": 29,
+    "visits": 204,
+    "reconciled": 109,
+    "share_of_all_visits": 0.01
+  }
+}

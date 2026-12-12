@@ -2,7 +2,7 @@
 
 Topic: Data Storage.
 
-Author: Do Dang Vu. Evidence: [data and infrastructure guide](../data_infrastructure.md), [k3s deployment](../deploy_k3s.md), [services quickstart](../services_quickstart.md).
+Evidence: [data and infrastructure guide](../data_infrastructure.md), [k3s deployment](../deploy_k3s.md), [services quickstart](../services_quickstart.md).
 
 ## Problem Description
 
@@ -45,4 +45,4 @@ Storage therefore has to be distributed and replicated for the large files, part
 - Partition by the key the readers filter on; day partitions let the engine select fourteen of fifteen days without reading the rest.
 - Columnar compression matters: Parquet stored the same observations in about a quarter of the JSON size.
 - Treat stored data as immutable and content-addressed; reruns become cheap and accidental overwrites impossible.
-- Limits: both DataNodes share one disk and machine; MongoDB and Kafka run one replica each; there is no tiering to cheaper storage, only the hot/warm/cold separation above.
+- Limits: on one machine both DataNodes share one disk (the three-machine cluster of 12 December puts one DataNode on each machine with replication 3, see [Lesson 11](lesson-fault-tolerance-hdfs-kafka.md)); MongoDB and Kafka run one replica each; there is no tiering to cheaper storage, only the hot/warm/cold separation above.

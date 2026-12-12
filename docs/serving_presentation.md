@@ -1,6 +1,6 @@
-# HarborTrace: Huy's presentation source
+# HarborTrace serving and analytics: presentation draft
 
-Owner: Nguyen Quang Huy (20235505). Prepared: 20 November 2026.
+Prepared: 20 November 2026.
 
 > **Status, 5 December 2026.** This is the draft of 20 November; the team deck replaces it. Slide 8 below lists what was done afterwards.
 
@@ -14,7 +14,7 @@ This Markdown source provides eight component slides for assembly into the team 
 
 Speaker notes:
 
-Huy owns serving and analytics. Khai owns engine computation, and Vu owns data and infrastructure. A visit describes observed presence inside a port area. It does not establish a commercial port call or congestion. Keep this distinction visible throughout the team presentation.
+This part covers serving and analytics; the processing engine and the data and infrastructure layer are the other two components. A visit describes observed presence inside a port area. It does not establish a commercial port call or congestion. Keep this distinction visible throughout the team presentation.
 
 Sources: [architecture](week03_architecture.md), [report](serving_report.md#scope-and-evidence).
 
@@ -123,6 +123,6 @@ Speaker notes:
 
 The component provides runnable paths and locally testable safeguards. Completion claims depend on the corresponding evidence, not calendar weeks. Use the evidence record to distinguish this revision's measured runs from pending work. Do not present synthetic clusters as real port categories or a small excerpt as the full real-data gate.
 
-AI assistants supported this component and these materials. Huy must review and explain the implementation and disclose assistance under course policy.
+AI assistants supported this component and these materials; the group reviewed the implementation and discloses that assistance under course policy.
 
 Sources: [remaining acceptance work](serving_report.md#remaining-acceptance-work), [delivery plan](serving_delivery_plan.md), [current evidence](serving_evidence.md).

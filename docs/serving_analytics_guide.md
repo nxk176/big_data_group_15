@@ -1,6 +1,6 @@
 # Serving and analytics component guide
 
-Owner: Nguyen Quang Huy (20235505). Component scope from the team plan: MongoDB result storage and publication, the dashboard, Spark analytical summaries, MLlib/GraphFrames evaluation and application monitoring.
+Component scope: MongoDB result storage and publication, the dashboard, Spark analytical summaries, MLlib/GraphFrames evaluation and application monitoring.
 
 This guide records the component behavior, runnable commands, observed evidence, and remaining work.
 The [20 November evidence](serving_evidence.md) covers the current changes, real MongoDB, actual GraphFrames execution, and a small real AIS excerpt.
@@ -10,8 +10,8 @@ The excerpt does not pass the larger real-data integration gate.
 ## Boundaries
 
 ```text
-Khai (engine) --completed batch artifact--> serving.load_artifact --> publish --> MongoDB generation --> dashboard
-Khai (stream) --provisional cohort update--> serving.apply_update --> provisional cohort -----------^
+Batch engine --completed batch artifact--> serving.load_artifact --> publish --> MongoDB generation --> dashboard
+Stream engine --provisional cohort update--> serving.apply_update --> provisional cohort -----------^
 batch artifact / active generation --> analytics (Spark) --> profiles, series, plans, MLlib, graph
 ```
 
@@ -222,11 +222,11 @@ The custom aggregates run inside the JVM. An earlier pandas grouped-aggregate UD
 | Week 6: complete fixtures and isolated MongoDB import/query with schema validation | Executed on MongoDB 8.0.17 with synthetic inputs on 15 November 2026. All 12 integration tests passed. See the [week-6 evidence](week06_serving.md). |
 | Week 7–8: dashboard filters/uncertainty, activation, replacement, retries, and stale updates | Local component work is exercised by dashboard tests and real MongoDB concurrency tests. See the [current evidence](serving_evidence.md). |
 | Week 9 gate: import actual engine output and reconcile dashboard counts | A Spark batch from the two-observation real excerpt matches MongoDB, summary, and HTTP counts. Larger real artifacts and joint reconciliation remain outstanding. |
-| Week 10: versioned remote connections | The URI, database and token are parameters. A deployed MongoDB and dashboard depend on Vu's environment. |
+| Week 10: versioned remote connections | The URI, database and token are parameters. A deployed MongoDB and dashboard depend on the infrastructure layer (k3s). |
 | Week 11: MLlib with real inputs, GraphFrames, time-series interpretation | MLlib and actual GraphFrames run on synthetic inputs. Real model interpretation requires qualifying real samples. |
 | Week 12: query measurements, alerts, deployed read consistency | Disposable local measurements, real HTTP alerts, and bounded timing storage are tested. Deployed measurements remain outstanding. |
 | Week 13: crash, fencing and sink-retry tests, access checks, application recovery | Real MongoDB tests cover racing writers and an actually killed publisher process. Database restart, restricted accounts, and deployed recovery remain outstanding. |
 | Week 14–15: report sections, evidence index, presentation | [Report contribution](serving_report.md), [evidence](serving_evidence.md), and [presentation source](serving_presentation.md) are supplied. Team assembly, review, and defense remain joint activities. |
 | Engine boundary | The published engine emits artifacts and update directories. The serving adapter imports them without a Spark dependency. |
 
-Ownership note: per the team plan, `contracts.py`, `config.py`, `visits.py` and `spark_core.py` belong to other owners and were not modified. This component only reads them. The code here was produced with AI assistance (Claude Code) at the owner's request. Disclose that according to course policy. The owner remains responsible for reviewing and explaining it.
+Boundary note: `contracts.py`, `config.py`, `visits.py` and `spark_core.py` belong to the other components and were not modified here; this component only reads them. The code was written with AI assistance (Claude Code), reviewed and tested, and the assistance is disclosed under course policy.

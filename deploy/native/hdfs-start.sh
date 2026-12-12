@@ -36,7 +36,7 @@ start_owned() {
     pid="$(cat "$pid_file")"
     if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
       if ps -p "$pid" -o args= | grep -Fq "$expected"; then
-        printf '%s already running as PID %s\n' "$label" "$pid"
+        printf '%-10s already running on %s (ports %s), PID %s\n' "$label" "$(hostname)" "$ports" "$pid"
         return
       fi
       echo "PID file $pid_file points to another process; refusing to replace it" >&2
@@ -57,7 +57,7 @@ start_owned() {
     echo "$label exited; inspect $log_dir/$label.log" >&2
     exit 1
   fi
-  printf 'Started %s as PID %s\n' "$label" "$pid"
+  printf 'Started %-10s on %s (ports %s), PID %s\n' "$label" "$(hostname)" "$ports" "$pid"
 }
 
 if [[ "$role" == all ]]; then
@@ -86,3 +86,7 @@ for ((index = 2; index <= datanodes; index++)); do
     "$((9866 + offset)) $((9864 + offset)) $((9867 + offset))" datanode
   export HADOOP_CONF_DIR="$shared_conf" HADOOP_PID_DIR="$shared_pid_dir"
 done
+case "${HARBORTRACE_HDFS_ROLE:-all}" in
+  datanode) echo "This machine stores HDFS blocks; it registers with the NameNode in $(grep -o 'hdfs://[^<]*' "${HADOOP_CONF_DIR:-$HADOOP_HOME/etc/hadoop}/core-site.xml" 2>/dev/null | head -1)." ;;
+  *) echo "NameNode: metadata and block map (RPC 9000, web http://$(hostname):9870). DataNode(s) on this machine: block storage. Check all machines: hdfs dfsadmin -report" ;;
+esac

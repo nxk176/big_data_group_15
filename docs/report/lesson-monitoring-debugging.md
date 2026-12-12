@@ -2,7 +2,7 @@
 
 Topic: Monitoring & Debugging.
 
-Author: Nguyen Xuan Khai. Evidence: [processing engine guide](../processing_engine.md#monitoring) (monitoring, fourteen days, throughput), [k3s deployment](../deploy_k3s.md). Service-side health and audit (MongoDB, dashboard `/healthz`) are in [Lesson 9](lesson-data-quality-testing.md) and [Lesson 12](lesson-fault-tolerance-mongodb.md).
+Evidence: [processing engine guide](../processing_engine.md#monitoring) (monitoring, fourteen days, throughput), [k3s deployment](../deploy_k3s.md). Service-side health and audit (MongoDB, dashboard `/healthz`) are in [Lesson 9](lesson-data-quality-testing.md) and [Lesson 12](lesson-fault-tolerance-mongodb.md).
 
 ## Problem Description
 

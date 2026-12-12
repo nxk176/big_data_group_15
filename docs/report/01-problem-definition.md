@@ -2,7 +2,7 @@
 
 ## 1.1 Selected problem
 
-The question is **which vessels were in which port area, from when to when**. HarborTrace answers it from a public source, AIS (Automatic Identification System): ships broadcast their position, speed and identity (MMSI, the Maritime Mobile Service Identity) every few seconds to minutes. NOAA publishes the US coastal AIS positions as one file per day.
+The question is **which vessels were in which port area, from when to when**. Port operators, shipping analysts and researchers use such visit records to see how long ships stay, how busy each port is by hour, and how vessels move between ports. Commercial port-call data is paid and closed; HarborTrace builds the same kind of record from open data and says how certain each one is. HarborTrace answers it from a public source, AIS (Automatic Identification System): ships broadcast their position, speed and identity (MMSI, the Maritime Mobile Service Identity) every few seconds to minutes. NOAA publishes the US coastal AIS positions as one file per day.
 
 HarborTrace reconstructs **observed port visits** from these positions and the USACE port-area polygons. A visit is a period during which a vessel's positions show it inside one port area. It carries:
 
@@ -48,12 +48,12 @@ A single process does not scale to this:
 | Streaming input | A seeded historical **replay** of the canonical data through Kafka, with retry copies and optional delays. It is not a live AIS receiver |
 | Processing | Spark batch for complete visits, Spark Structured Streaming for provisional visits, and reconciliation of the provisional view by batch |
 | Serving | Immutable MongoDB generations with one active pointer, provisional updates, a read-only dashboard, and Spark analytics (statistics, time series, MLlib KMeans, GraphFrames) |
-| Deployment | Kubernetes (k3s) for MongoDB, Kafka, the dashboard and every Spark job. Developed on one node; on 10 December a second machine (worker node and HDFS DataNode) joined over Tailscale for a two-machine batch run |
+| Deployment | Kubernetes (k3s) for MongoDB, Kafka, the dashboard and every Spark job. Developed on one node; a second machine joined over Tailscale on 10 December and a third on 11 December: three k3s nodes and three HDFS DataNodes, one per machine |
 
 ## 1.4 Limitations
 
-- **Mostly one physical machine.** All performance measurements come from one laptop (WSL 2, 7.8 GB) or one VM. The two-machine run (two laptops over a relayed VPN, [multi-node guide](../deploy_multinode.md)) shows distribution and equal output, not speed-up or high availability.
+- **Mostly one physical machine.** The large measurements (up to the whole month) come from one laptop (WSL 2, 7.8 GB). The three-machine cluster ([multi-node guide](../deploy_multinode.md)) shows equal output and survival of a lost machine; on Wi-Fi and a phone hotspot it shows no stable speed-up, and the main machine is not highly available.
 - **Replay, not live data.** Arrival delays are simulated, so the 10-minute watermark is not yet related to real AIS delays.
-- **Observed presence only.** AIS coverage gaps, wrong or shared MMSIs and the vintage of the port polygons limit what a visit means. Gaps and censoring are reported, not filled.
+- **Observed presence only.** AIS coverage gaps, wrong or shared MMSIs and the vintage of the port polygons limit what a visit means. Gaps and censoring are reported, not filled. Suspected shared or spoofed MMSIs are detected but not split: on 1 January, 29 MMSIs jumped above 500 knots at least three times, and their visits are 1.0% of that day's visits (lesson 1).
 - **Wide scope checked statistically.** At 368 ports the single-process reference is too slow for a row-for-row comparison. The preparation is checked by accounting and sampling. The engine is checked by restricting the wide data to the two core ports and comparing it with the published two-port result.
 - **Time span.** At most 15 days of one month, so there are no seasonal conclusions.

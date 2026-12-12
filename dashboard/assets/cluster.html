@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>HarborTrace · Cluster, live</title>
+  <link rel="icon" href="/assets/beacon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/quality.css">
+  <link rel="stylesheet" href="/assets/cluster.css">
+  <script type="module" src="/assets/cluster.js"></script>
+</head>
+<body>
+<main>
+  <header class="q-top">
+    <a class="q-brand" href="/"><img src="/assets/beacon.svg" alt="" width="24" height="24">HarborTrace</a>
+    <nav aria-label="Dashboard views">
+      <a href="/#pipeline">Pipeline</a><a href="/#map">Harbor map</a><a href="/#ports">Port atlas</a>
+      <a href="/results">Visit records</a><a href="/quality">Data quality lab</a><a href="/cluster" aria-current="page">Cluster</a>
+    </nav>
+  </header>
+
+  <section class="q-intro">
+    <div>
+      <p class="q-kicker">Live · refreshed every second</p>
+      <h1>Who is doing the work right now?</h1>
+      <p class="q-lede">Each card is one physical machine in the Kubernetes cluster. Inside it: the Spark executors
+        placed there, one square per core (filled while a task runs), and the machine's HDFS DataNode. Start a job or
+        switch a machine off with the buttons below (or from the terminal) and watch the work move.</p>
+    </div>
+    <div class="c-job" id="c-job" aria-live="polite">
+      <span class="c-joblabel">Spark</span>
+      <strong id="c-jobstate">idle</strong>
+      <div class="c-progress" aria-hidden="true"><i id="c-bar"></i></div>
+      <small id="c-jobdetail">no job running</small>
+    </div>
+  </section>
+
+  <section class="c-control" id="c-control" hidden aria-label="Demo steps">
+    <div class="c-buttons" id="c-buttons"></div>
+    <div class="c-term">
+      <p class="c-termhead"><span id="c-runlabel">ready</span><span id="c-runtime"></span></p>
+      <pre id="c-out" aria-live="polite"></pre>
+    </div>
+  </section>
+
+  <section class="c-machines" id="c-machines" aria-label="Machines"></section>
+
+  <div class="c-lower">
+    <section class="q-panel">
+      <h3>What just happened</h3>
+      <ol class="c-events" id="c-events" aria-live="polite"></ol>
+    </section>
+    <section class="q-panel">
+      <h3>HDFS</h3>
+      <p id="c-hdfs" class="c-hdfs"></p>
+      <h3>How to read it</h3>
+      <ul class="c-legend">
+        <li><span class="c-core on"></span> a core running a task · <span class="c-core"></span> idle core</li>
+        <li><b class="c-chip ok">Ready</b> the machine answers Kubernetes · <b class="c-chip bad">NotReady</b> it stopped answering (about 40 s after it goes away)</li>
+        <li><b class="c-chip warn">cordoned</b> no new work is placed there</li>
+        <li><b>DataNode</b> seconds since its last heartbeat to the NameNode (every 3 s; declared dead after 10.5 min)</li>
+      </ul>
+      <p class="q-small" id="c-errors"></p>
+    </section>
+  </div>
+  <p class="q-foot">Sources: Kubernetes API (read-only), the Spark driver's REST API, the HDFS NameNode's JMX · code:
+    <code>dashboard/cluster.py</code> · drive it with <code>deploy/k3s/demo.sh</code></p>
+</main>
+</body>
+</html>
