@@ -63,12 +63,12 @@ A batch rewritten during the read now stays pending. The importer keeps the mark
 
 All 9 content hashes and all 14 index definitions matched. A deliberately damaged archive was rejected before the cluster was contacted. Replacing the MongoDB pod on the same volume kept the full data.
 
-**Disaster recovery plan.** The live database is never overwritten by a restore. After a verified restore, clients are pointed at the recovered database. If every backup is lost, the database can be rebuilt by re-importing the batch artifacts and the update directories: one all-port day takes about 1 s to publish and about 6 minutes for its updates. The artifacts themselves can be rebuilt from the pinned sources (see [Lesson 11](lesson-fault-tolerance-hdfs-kafka.md)).
+**Disaster recovery plan.** The live database is never overwritten by a restore. After a verified restore, clients are pointed at the recovered database. If every backup is lost, the database can be rebuilt by re-importing the batch artifacts and the update directories. One all-port day takes about 1 s to publish, and its updates take about 6 minutes. The artifacts themselves can be rebuilt from the pinned sources (see [Lesson 11](lesson-fault-tolerance-hdfs-kafka.md)).
 
 ## Key Takeaways
 
-- **Write new, then switch one pointer.** Immutable generations plus a compare-and-set make a crash or a race harmless: users see the old result or the new one, never a mix.
+- **Write new, then switch one pointer.** Immutable generations plus a compare-and-set make a crash or a race harmless. Users see the old result or the new one, never a mix.
 - **Fence the writer.** A lease alone is not enough when a slow writer wakes up late. The fencing token stops it from moving the pointer back.
 - **Receipts turn retries into a cheap no-op.** A retry took 13.3 s instead of 350.9 s, and nothing was applied twice.
 - **A backup counts only after a verified restore.** Counts, content hashes and indexes were compared, not just the exit code.
-- **Limits.** MongoDB runs one replica, so there is no automatic failover and the majority concerns add no redundancy. Backups are manual: the data loss on failure is everything since the last dump. Backups are not yet copied off the node automatically.
+- **Limits.** MongoDB runs one replica, so there is no automatic failover and the majority concerns add no redundancy. Backups are manual, so a failure loses everything written since the last dump. Backups are not yet copied off the node automatically.

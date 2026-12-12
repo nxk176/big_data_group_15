@@ -64,7 +64,7 @@ Each limit can be changed with `--threshold NAME=VALUE`. A critical alert makes 
 
 ## Key Takeaways
 
-- **Monitor from durable state.** The checkpoint and the per-batch metrics survive the driver; the UI and in-memory progress do not. A monitor that reads files also works after the failure it should explain.
+- **Monitor from durable state.** The checkpoint and the per-batch metrics survive the driver, while the UI and in-memory progress do not. A monitor that reads files also works after the failure it should explain.
 - **Thresholds need context.** Use ratios for late and invalid messages, and treat "no commit while a batch is planned" as the critical stall signal. One slow batch is only a warning.
 - **Classify differences.** Turn "different" into named, explainable classes and drive "unexplained" to zero. That converted a 276,691-visit comparison into one number to check.
 - **Check counts before suspecting code.** The 12 January gap and the 17 parity differences were real data effects.
