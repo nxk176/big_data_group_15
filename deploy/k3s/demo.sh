@@ -214,7 +214,7 @@ per = {}
 for e in execs:
     if e["id"] != "driver":
         host = e["hostPort"].rsplit(":", 1)[0]
-        per[host] = per.get(host, 0) + e.get("completedTasks", 0) + e.get("activeTasks", 0)
+        per[host] = per.get(host, 0) + e.get("completedTasks", 0)
 if per:
     json.dump(per, open(out, "w"))
 PY
