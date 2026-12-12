@@ -54,10 +54,14 @@ main_node="$(kubectl get nodes -l harbortrace.io/role=main -o jsonpath='{.items[
 main_ip="$(kubectl get node "$main_node" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')"
 [[ -n "$worker" ]] || worker="$(kubectl get nodes -l harbortrace.io/role=worker -o jsonpath='{.items[0].metadata.name}')"
 [[ -n "$worker" ]] || fail "no worker node"
-nodes="$(kubectl get nodes --no-headers | wc -l)"
+# Only Ready nodes count: a switched-off worker is tainted by Kubernetes and gets no executor.
+nodes="$(kubectl get nodes --no-headers | awk '$2 == "Ready"' | wc -l)"
 say "HarborTrace failover check $stamp, revision $(git rev-parse --short HEAD), mode $mode, worker to lose: $worker"
 kubectl get nodes -o wide -L harbortrace.io/role | tee -a "$summary"
-if kubectl get nodes --no-headers | grep -v " Ready "; then fail "a node is not Ready before the test"; fi
+# The main machine and the worker to lose must be Ready (and not cordoned); another worker may be off.
+for n in "$main_node" "$worker"; do
+  kubectl get node "$n" --no-headers | awk '{exit !($2 == "Ready")}' || fail "$n is not Ready before the test"
+done
 restore() { kubectl uncordon "$worker" >/dev/null 2>&1 || true; }
 trap restore EXIT
 

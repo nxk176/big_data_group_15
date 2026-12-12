@@ -123,7 +123,7 @@ one machine: Windows 11 + WSL 2 Ubuntu 24.04 (demo laptop) or an Ubuntu VM
      └── Spark pods   driver + executors per job (spark-submit --master k8s://, hostNetwork)
 ```
 
-With several machines (section 3.3), the main machine keeps everything above, and each worker adds a k3s agent and an HDFS DataNode. Workers are tainted, so only Spark executors run there:
+With several machines (section 3.3), the main machine keeps everything above but runs one DataNode instead of two, and each worker adds a k3s agent and one HDFS DataNode: three DataNodes and replication 3 on three machines. Workers are tainted, so only Spark executors run there:
 
 ```text
 worker machine: Ubuntu 24.04 VM (Lima or Multipass) on a teammate's Mac, joined over Tailscale
