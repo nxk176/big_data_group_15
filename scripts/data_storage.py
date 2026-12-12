@@ -25,14 +25,14 @@ from harbortrace.kafka_replay import ensure_topic, kafka_clients, publish, repla
 from harbortrace.replay import account, replay_messages
 from harbortrace.spark_core import spark_session
 from harbortrace.spark_prepare import block_placement, compare_with_reference, prepare_spark
-from week04_checkpoint import print_table
-from week05_ingestion import FIXTURE, configuration, write_fixture
+from visit_fixture_check import print_table
+from ingestion_check import FIXTURE, configuration, write_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_DIR = ROOT / "tests/fixtures/canonical"
-CANONICAL = FIXTURE_DIR / "week06_canonical.jsonl"
-REPLAY = FIXTURE_DIR / "week06_replay.jsonl"
-MANIFEST = FIXTURE_DIR / "week06_manifest.json"
+CANONICAL = FIXTURE_DIR / "canonical.jsonl"
+REPLAY = FIXTURE_DIR / "replay.jsonl"
+MANIFEST = FIXTURE_DIR / "manifest.json"
 REPLAY_RUN_ID = "fixture-replay-week06"
 REPLAY_STARTED_AT = "2024-01-02T00:00:00+00:00"
 REPLAY_SEED = 20261102

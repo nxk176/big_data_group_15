@@ -61,7 +61,7 @@ Ubuntu/WSL2 with Python 3.12 and Java 17, from the repository root:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -r requirements-engine.txt
+python -m pip install -r requirements.txt
 export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64   # needed by the HDFS client tests if unset
 python -m pytest tests/unit/test_engine.py tests/unit/test_stream_state.py tests/unit/test_streaming.py -q
 PYTHONPATH=src python scripts/engine_batch.py --fixture

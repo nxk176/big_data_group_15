@@ -1,6 +1,6 @@
 r"""Time three Spark strategies for the same visits × ports × vessel totals query.
 
-From the repository root with Java 17 and requirements-serving.txt installed:
+From the repository root with Java 17 and requirements.txt installed:
 
     PYTHONPATH=src SPARK_LOCAL_IP=127.0.0.1 \
         PYSPARK_SUBMIT_ARGS='--driver-memory 1g --conf spark.ui.showConsoleProgress=false pyspark-shell' \

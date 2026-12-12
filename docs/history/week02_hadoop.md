@@ -19,12 +19,12 @@ Configuration is in `deploy/native/core-site.xml` and `deploy/native/hdfs-site.x
 
 ## Check performed on 2026-10-11
 
-The smoke script (a small functional check) checks `hdfs dfsadmin -report` for a live DataNode, waits at most 40 seconds for Safe Mode (the NameNode's startup protection state) to end, writes `tests/fixtures/hdfs_week02.txt`, reads it back with `hdfs dfs -cat`, and compares SHA-256 (Secure Hash Algorithm with a 256-bit output) and byte count. A second run checks the existing file rather than overwriting it. It does not upload AIS data.
+The smoke script (a small functional check) checks `hdfs dfsadmin -report` for a live DataNode, waits at most 40 seconds for Safe Mode (the NameNode's startup protection state) to end, writes `tests/fixtures/hdfs_smoke.txt`, reads it back with `hdfs dfs -cat`, and compares SHA-256 (Secure Hash Algorithm with a 256-bit output) and byte count. A second run checks the existing file rather than overwriting it. It does not upload AIS data.
 
 Observed output from the successful run:
 
 ```text
-HDFS smoke passed: live_datanodes=1 bytes=110 sha256=e06fb5d61ce57e0a6889afc5ff74ad478835d0bab292191e7ef0a221605d440d path=hdfs://127.0.0.1:9000/harbortrace/week02/hdfs_week02.txt
+HDFS smoke passed: live_datanodes=1 bytes=110 sha256=e06fb5d61ce57e0a6889afc5ff74ad478835d0bab292191e7ef0a221605d440d path=hdfs://127.0.0.1:9000/harbortrace/smoke/hdfs_smoke.txt
 ```
 
 The first smoke attempt occurred immediately after HDFS startup and failed while the NameNode was in Safe Mode. The bounded wait above resolved that startup race. A live process alone was insufficient evidence; the final check proved the HDFS client could write and read the fixture. It does not prove replication, multi-node placement, cloud execution, or recovery from DataNode loss. Those require later milestones and actual worker machines.

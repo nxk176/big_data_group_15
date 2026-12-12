@@ -3,8 +3,8 @@ set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 hdfs="$HADOOP_HOME/bin/hdfs"
-fixture="$project_root/tests/fixtures/hdfs_week02.txt"
-destination="$HDFS_URI/harbortrace/week02/hdfs_week02.txt"
+fixture="$project_root/tests/fixtures/hdfs_smoke.txt"
+destination="$HDFS_URI/harbortrace/smoke/hdfs_smoke.txt"
 folder="$HDFS_URI/harbortrace/week02"
 test -x "$hdfs"
 test -f "$fixture"

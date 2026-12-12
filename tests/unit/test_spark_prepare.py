@@ -13,7 +13,7 @@ pytestmark = pytest.mark.spark
 from harbortrace.engine import engine_session  # noqa: E402
 from harbortrace.ingest import prepare  # noqa: E402
 from harbortrace.spark_prepare import PrepareError, compare_with_reference, prepare_spark, read_text  # noqa: E402
-from week05_ingestion import FIXTURE, configuration, write_fixture  # noqa: E402
+from ingestion_check import FIXTURE, configuration, write_fixture  # noqa: E402
 
 SPEC = json.loads(FIXTURE.read_text())
 

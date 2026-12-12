@@ -14,7 +14,7 @@ from harbortrace.serving import ValidationError, load_artifact  # noqa: E402
 from harbortrace.visits import Rules, reconstruct  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parents[2] / "tests/fixtures"
-CANONICAL = FIXTURES / "canonical/week06_canonical.jsonl"
+CANONICAL = FIXTURES / "canonical/canonical.jsonl"
 
 
 @pytest.fixture(scope="module")

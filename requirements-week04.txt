@@ -1,3 +1,0 @@
-# Week 4 checkpoint demo: Spark batch reconstruction on a committed fixture.
-pyspark==3.5.7
-py4j==0.10.9.7

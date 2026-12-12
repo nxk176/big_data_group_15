@@ -16,7 +16,7 @@ Speaker notes:
 
 This part covers serving and analytics; the processing engine and the data and infrastructure layer are the other two components. A visit describes observed presence inside a port area. It does not establish a commercial port call or congestion. Keep this distinction visible throughout the team presentation.
 
-Sources: [architecture](week03_architecture.md), [report](serving_report.md#scope-and-evidence).
+Sources: [architecture](history/week03_architecture.md), [report](serving_report.md#scope-and-evidence).
 
 ## Slide 2: System Integration
 
@@ -95,7 +95,7 @@ The dated week-6 run reports 153 passed tests and two HDFS skips on 15 November 
 
 CSV round trips and provenance tests protect analytical output. The committed real excerpt contains two observations from one vessel. It supports a small integration example. The 26-case human review and independent peer review remain pending. Automated fixtures do not replace either review.
 
-Sources: [testing lesson](serving_report.md#data-quality-and-testing), [week-6 record](week06_serving.md), [current evidence](serving_evidence.md).
+Sources: [testing lesson](serving_report.md#data-quality-and-testing), [week-6 record](history/week06_serving.md), [current evidence](serving_evidence.md).
 
 ## Slide 7: Security and Governance
 

@@ -12,8 +12,8 @@ from confluent_kafka import KafkaError  # noqa: E402
 from harbortrace.kafka_replay import KafkaReplayError, kafka_clients, ensure_topic, publish, replay_files, verify  # noqa: E402
 from harbortrace.replay import ReplayTally, account  # noqa: E402
 
-FIXTURE = Path(__file__).parents[1] / "fixtures" / "canonical" / "week06_replay.jsonl"
-MANIFEST = Path(__file__).parents[1] / "fixtures" / "canonical" / "week06_manifest.json"
+FIXTURE = Path(__file__).parents[1] / "fixtures" / "canonical" / "replay.jsonl"
+MANIFEST = Path(__file__).parents[1] / "fixtures" / "canonical" / "manifest.json"
 
 
 class Record:

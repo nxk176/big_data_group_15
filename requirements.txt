@@ -1,0 +1,15 @@
+# Everything HarborTrace needs on the main machine: Spark jobs, ingestion, Kafka replay, MongoDB
+# serving, the dashboard and the tests. Java 17, Hadoop and Kafka are installed separately
+# (deploy/native/*-install.sh). Install: python -m pip install -r requirements.txt
+pyspark==3.5.7
+py4j==0.10.9.7
+pyarrow==17.0.0
+pandas==2.2.3
+numpy==2.1.3
+shapely==2.0.6
+requests==2.32.3
+confluent-kafka==2.6.1
+pymongo==4.10.1
+mongomock==4.3.0
+setuptools==75.6.0
+pytest==8.3.3

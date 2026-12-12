@@ -39,7 +39,7 @@ Then, on the node (both cases), clone the repository inside the Linux file syste
 sudo apt-get update && sudo apt-get install -y openjdk-17-jdk-headless python3.12-venv git curl
 git clone https://github.com/nxk176/big_data_group_15.git && cd big_data_group_15
 python3 -m venv .venv
-.venv/bin/pip install -r requirements-engine.txt -r requirements-serving.txt -r requirements-data.txt
+.venv/bin/pip install -r requirements.txt
 ```
 
 Allow at least 4 CPUs and 8 GB of memory for the node (the run below used 6 CPUs and 12 GB).
@@ -180,7 +180,7 @@ kubectl -n harbortrace logs <driver pod>                          # the script's
 
 ### The end-to-end pipeline
 
-Put a NOAA day and the USACE boundaries under `data/source/` and `data/boundaries/` (see the [week-five guide](week05_ingestion.md), `--download-pilot`), then:
+Put a NOAA day and the USACE boundaries under `data/source/` and `data/boundaries/` (see the [week-five guide](history/week05_ingestion.md), `--download-pilot`), then:
 
 ```bash
 set -a; source data/k3s/credentials.env; set +a

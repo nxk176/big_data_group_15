@@ -4,7 +4,7 @@ r"""Run the Spark analytics suite on a completed batch artifact or on SYNTHETIC 
     PYTHONPATH=src python scripts/analytics_run.py --artifact tests/fixtures/serving/generation_a
     PYTHONPATH=src python scripts/analytics_run.py --artifact data/serving/artifacts/<real-run>
 
-To reproduce the all-port run with Java 17 and requirements-serving.txt installed:
+To reproduce the all-port run with Java 17 and requirements.txt installed:
 
     python -m pip install graphframes-py==0.12.3
     PYTHONPATH=src SPARK_LOCAL_IP=127.0.0.1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \

@@ -17,7 +17,7 @@ git clone https://github.com/nxk176/big_data_group_15.git
 cd big_data_group_15
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-engine.txt -r requirements-serving.txt -r requirements-data.txt
+python -m pip install -r requirements.txt
 ```
 
 ## 2. HDFS
@@ -31,7 +31,7 @@ bash deploy/native/hdfs-smoke.sh
 `--init-empty` formats a **new, empty** store and is needed only the first time; later starts omit it, and the script refuses to format a store that already holds data. `HARBORTRACE_DATANODES=2` adds a second DataNode on the same host so that replication 2 can be used; omit it for one DataNode. Expected:
 
 ```text
-HDFS smoke passed: live_datanodes=2 bytes=110 sha256=e06fb5d61ce57e0a6889afc5ff74ad478835d0bab292191e7ef0a221605d440d path=hdfs://127.0.0.1:9000/harbortrace/week02/hdfs_week02.txt
+HDFS smoke passed: live_datanodes=2 bytes=110 sha256=e06fb5d61ce57e0a6889afc5ff74ad478835d0bab292191e7ef0a221605d440d path=hdfs://127.0.0.1:9000/harbortrace/smoke/hdfs_smoke.txt
 ```
 
 Write canonical data to HDFS and check replication and block placement:

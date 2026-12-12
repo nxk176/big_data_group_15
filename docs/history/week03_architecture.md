@@ -40,7 +40,7 @@ This is a **Lambda architecture**: a deterministic batch path is the authority f
 
 1. Keep source bytes and original boundary geometry unchanged. A manifest records checksums, provider, extraction time, and rule/config versions.
 2. Account for every source row as canonical, outside the regional selection, duplicate, conflicting, or invalid. Retain observations outside a port polygon but within the regional selection to establish possible exits.
-3. Sort by UTC (Coordinated Universal Time) event time and stable IDs (identifiers) before applying the [visit decision table](visit_decision_table.md). Batch results are reproducible for fixed source, boundary, configuration, and code versions.
+3. Sort by UTC (Coordinated Universal Time) event time and stable IDs (identifiers) before applying the [visit decision table](../visit_decision_table.md). Batch results are reproducible for fixed source, boundary, configuration, and code versions.
 4. The speed path labels output `provisional`. Its watermark and state limits are explicit; delayed events outside that limit require batch reconciliation.
 5. Write a complete batch generation, validate counts, then switch one serving pointer. Readers pin that generation for a request. Retain old generations for audit until a separate cleanup decision.
 

@@ -1,6 +1,6 @@
 # HarborTrace checkpoint: project explanation and demonstration guide
 
-This guide accompanies `scripts/week04_checkpoint.py`. The checkpoint (project progress demonstration) was verified on 25 October 2026 by exporting the Git (source version-control system) release files to a clean directory and executing the demo in WSL (Windows Subsystem for Linux) with Python (the application's programming language). It returned `PASS` with exit code 0 (successful process completion).
+This guide accompanies `scripts/visit_fixture_check.py`. The checkpoint (project progress demonstration) was verified on 25 October 2026 by exporting the Git (source version-control system) release files to a clean directory and executing the demo in WSL (Windows Subsystem for Linux) with Python (the application's programming language). It returned `PASS` with exit code 0 (successful process completion).
 
 Start with part 0 for the problem and terminology. Parts 1-5 cover execution and results. Parts 6-9 explain Spark, data, architecture, and likely questions. Parts 10-13 provide an introduction, a source map, a five-minute demonstration, and a self-check.
 
@@ -80,8 +80,8 @@ git clone https://github.com/nxk176/big_data_group_15.git
 cd big_data_group_15
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-week04.txt
-PYTHONPATH=src python scripts/week04_checkpoint.py
+python -m pip install -r requirements.txt
+PYTHONPATH=src python scripts/visit_fixture_check.py
 ```
 
 If the repository is already present, open its Ubuntu terminal directly. On the existing project laptop, use the installed environment:
@@ -90,7 +90,7 @@ If the repository is already present, open its Ubuntu terminal directly. On the 
 cd /mnt/e/big_data
 source ~/.venvs/harbortrace/bin/activate
 export PYTHONPATH="$PWD/src"
-python scripts/week04_checkpoint.py
+python scripts/visit_fixture_check.py
 ```
 
 For a pre-presentation check in that same terminal:
@@ -102,7 +102,7 @@ git log -1 --oneline
 ls -lh tests/fixtures/reference_cases.json tests/fixtures/real_ais_excerpt.jsonl
 ```
 
-The fixture files are included in Git. The existing environment does not need to be recreated or reinstalled for each presentation. In a new terminal, repeat `cd`, `source`, and `export`. To explain the execution plan, run `python scripts/week04_checkpoint.py --details` after the main demonstration.
+The fixture files are included in Git. The existing environment does not need to be recreated or reinstalled for each presentation. In a new terminal, repeat `cd`, `source`, and `export`. To explain the execution plan, run `python scripts/visit_fixture_check.py --details` after the main demonstration.
 
 `/mnt/e/big_data` is the WSL view of `E:\big_data`. `source` activates the Python environment. `PYTHONPATH=src` makes the project package available to the driver (program coordinating Spark work) and Python workers (processes executing assigned work). The default output is three terminal (command-line interface) tables: synthetic visits, a real excerpt (small data extract) visit, and summary metrics. Use the default command when presenting.
 
@@ -272,15 +272,15 @@ Known hostname and `NativeCodeLoader` warnings occurred in successful local runs
 | Topic | File | Relevant part |
 |---|---|---|
 | System architecture | [week03_architecture.md](week03_architecture.md) | Batch/speed paths and component roles. |
-| Fixture inputs and expected output | [reference_cases.json](../tests/fixtures/reference_cases.json) | `events` contains input sequences; `expected` specifies checked visit properties. |
-| Real excerpt | [real_ais_excerpt.jsonl](../tests/fixtures/real_ais_excerpt.jsonl) | Same MMSI, eighteen-minute interval, port `4120`, and repaired-boundary flag. |
-| Executable entry point | [week04_checkpoint.py](../scripts/week04_checkpoint.py) | `main()` prepares observations/configuration, runs Spark, and checks results. |
-| Distribution and ordering | [spark_core.py](../src/harbortrace/spark_core.py) | `reconstruct_frame()` calls repartition, sort, and `mapPartitions`. |
-| Partition processing | [spark_core.py](../src/harbortrace/spark_core.py) | `_reconstruct_partition()` changes state machines when the MMSI changes. |
-| Visit rules | [visits.py](../src/harbortrace/visits.py) | `Rules` holds thresholds; `VisitMachine.feed()` handles observations. |
-| Visit output | [visits.py](../src/harbortrace/visits.py) | `_finish()` creates visits and flags; `close()` ends an active input range. |
-| Data contracts | [contracts.py](../src/harbortrace/contracts.py) | `Observation`, `Visit`, and the `digest()` identity helper. |
-| Dependencies | [requirements-week04.txt](../requirements-week04.txt) | Pinned PySpark (Python interface to Spark) and Py4J (Python-to-Java bridge) versions. |
+| Fixture inputs and expected output | [reference_cases.json](../../tests/fixtures/reference_cases.json) | `events` contains input sequences; `expected` specifies checked visit properties. |
+| Real excerpt | [real_ais_excerpt.jsonl](../../tests/fixtures/real_ais_excerpt.jsonl) | Same MMSI, eighteen-minute interval, port `4120`, and repaired-boundary flag. |
+| Executable entry point | [visit_fixture_check.py](../../scripts/visit_fixture_check.py) | `main()` prepares observations/configuration, runs Spark, and checks results. |
+| Distribution and ordering | [spark_core.py](../../src/harbortrace/spark_core.py) | `reconstruct_frame()` calls repartition, sort, and `mapPartitions`. |
+| Partition processing | [spark_core.py](../../src/harbortrace/spark_core.py) | `_reconstruct_partition()` changes state machines when the MMSI changes. |
+| Visit rules | [visits.py](../../src/harbortrace/visits.py) | `Rules` holds thresholds; `VisitMachine.feed()` handles observations. |
+| Visit output | [visits.py](../../src/harbortrace/visits.py) | `_finish()` creates visits and flags; `close()` ends an active input range. |
+| Data contracts | [contracts.py](../../src/harbortrace/contracts.py) | `Observation`, `Visit`, and the `digest()` identity helper. |
+| Dependencies | [requirements.txt](../../requirements.txt) | Pinned PySpark (Python interface to Spark) and Py4J (Python-to-Java bridge) versions. |
 
 The driver computes and checks results in this order:
 
@@ -298,7 +298,7 @@ If the confirmation threshold changed from ten to twenty minutes, the normal ten
 
 **12. Five-minute demonstration**
 
-Prepare the architecture preview, a terminal, the fixture, and `spark_core.py`. The [README](../README.md) contains the fresh-checkout commands; part 1 also gives the existing laptop command.
+Prepare the architecture preview, a terminal, the fixture, and `spark_core.py`. The [README](../../README.md) contains the fresh-checkout commands; part 1 also gives the existing laptop command.
 
 | Time | Action | Explain |
 |---|---|---|
