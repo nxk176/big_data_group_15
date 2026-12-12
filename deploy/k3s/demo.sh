@@ -59,6 +59,7 @@ bold=$'\e[1m'; green=$'\e[32m'; red=$'\e[31m'; cyan=$'\e[36m'; off=$'\e[0m'
 title() { printf '\n%s== %s ==%s\n' "$bold$cyan" "$1" "$off"; }
 ok() { printf '  %sOK%s    %s\n' "$green" "$off" "$1"; }
 bad() { printf '  %sFAIL%s  %s\n' "$red" "$off" "$1"; problems=$((problems + 1)); }
+problems=0
 pause() { [[ -t 0 ]] && read -r -p $'\n  [Enter] next step ' _ || true; }
 
 # A port-forward from localhost:8050 to the dashboard, restarted if the dashboard pod changes.
@@ -170,8 +171,9 @@ step_run() {
   HARBORTRACE_SPARK_NODES="$placement" SPARK_EXECUTORS="$n" SPARK_EXECUTOR_CORES="${SPARK_EXECUTOR_CORES:-2}" \
     "$here/spark-submit.sh" scripts/engine_batch.py --spark-ui --real --run-id k3s-check-20261203 --ports 4120 4110 \
       --input "hdfs://$(main_ip):9000$canonical" --output "$out" --partitions 16 >"$log" 2>&1 &
-  local job=$! seen="" now
+  local job=$! seen="" now tasks; tasks="$(mktemp)"
   while kill -0 "$job" 2>/dev/null; do
+    record_tasks "http://$(main_ip):4040" "$tasks"
     now="$(kubectl -n harbortrace get pods -l "spark-role=executor,harbortrace-run=$HARBORTRACE_RUN_ID" --field-selector status.phase=Running \
       -o custom-columns=NODE:.spec.nodeName --no-headers 2>/dev/null | sort | uniq -c | awk '{printf "%s=%s ", $2, $1}')"
     if [[ -n "$now" && "$now" != "$seen" ]]; then printf '  t=%3ss  executors: %s\n' "$(( $(date +%s) - start ))" "$now"; seen="$now"; fi
@@ -185,8 +187,47 @@ step_run() {
   printf '  engine %s s, wall %s s\n' "$elapsed" "$(( $(date +%s) - start ))"
   printf '  visits_sha256 on %s machine(s): %s\n  visits_sha256 single node:     %s\n' "$n" "$got" "$want"
   rm -f "$log"
-  if [[ "$got" == "$want" ]]; then printf '  %sPASS%s  same visits as one machine\n' "$green" "$off"
-  else printf '  %sFAIL%s  the visits differ\n' "$red" "$off"; return 1; fi
+  # Placement is checked from the work done, not from where pods started: tasks completed per machine.
+  local per worked
+  per="$(tasks_per_node "$tasks")"; rm -f "$tasks"
+  worked="$(wc -w <<<"$per")"
+  printf '  tasks done per machine: %s\n' "${per:-unknown (Spark UI not reachable)}"
+  if [[ "$got" != "$want" ]]; then printf '  %sFAIL%s  the visits differ\n' "$red" "$off"; return 1; fi
+  if (( worked < n )); then
+    printf '  %sFAIL%s  same visits, but only %s of %s machine(s) did any task\n' "$red" "$off" "$worked" "$n"; return 1
+  fi
+  printf '  %sPASS%s  same visits as one machine, and all %s machine(s) did work\n' "$green" "$off" "$n"
+}
+
+# Completed tasks per executor host, read from the driver's REST API while the job runs (the last
+# snapshot is kept, so it survives the driver ending).
+record_tasks() {
+  python3 - "$1" "$2" <<'PY' 2>/dev/null || true
+import json, sys, urllib.request
+ui, out = sys.argv[1:3]
+try:
+    apps = json.load(urllib.request.urlopen(ui + "/api/v1/applications", timeout=2))
+    execs = json.load(urllib.request.urlopen(f"{ui}/api/v1/applications/{apps[0]['id']}/allexecutors", timeout=2))
+except Exception:
+    sys.exit(0)
+per = {}
+for e in execs:
+    if e["id"] != "driver":
+        host = e["hostPort"].rsplit(":", 1)[0]
+        per[host] = per.get(host, 0) + e.get("completedTasks", 0) + e.get("activeTasks", 0)
+if per:
+    json.dump(per, open(out, "w"))
+PY
+}
+# "node=tasks" for every machine that completed at least one task.
+tasks_per_node() {
+  [[ -s "$1" ]] || return 0
+  kubectl get nodes -o jsonpath='{range .items[*]}{.status.addresses[?(@.type=="InternalIP")].address} {.metadata.name}{"\n"}{end}' \
+    | python3 -c "
+import json, sys
+names = dict(line.split() for line in sys.stdin if line.strip())
+per = json.load(open('$1'))
+print(' '.join(f'{names.get(h, h)}={n}' for h, n in sorted(per.items()) if n > 0))"
 }
 
 # "What if this number changed?" for the three visit rules, from the recorded measurement.
@@ -250,7 +291,7 @@ worker_datanode() {
     ok "DataNode on $w already running"; return
   fi
   unit="harbortrace-datanode-$(date +%s)"
-  kubectl debug "node/$w" -n harbortrace --profile=sysadmin --image=busybox:1.36 -q --attach=true -i=false -- \
+  timeout 120 kubectl debug "node/$w" -n harbortrace --profile=sysadmin --image=busybox:1.36 -q --attach=true -i=false -- \
     nsenter -t 1 -m -u -i -n -p -- sh -c "
       u=\$(stat -c %U '$project_root') &&
       systemd-run --quiet --collect --unit=$unit --uid=\$u -p Type=oneshot -p RemainAfterExit=yes -p KillMode=process \
@@ -321,7 +362,9 @@ check() {
   # its executors would then never register. Ask cluster DNS from a short pod on each worker.
   local w dns
   for w in $(workers); do
-    dns="$(kubectl debug "node/$w" -n harbortrace --image=busybox:1.36 -q --attach=true -i=false -- \
+    # Only Ready workers: on a NotReady one the probe pod would wait for ever (already counted above).
+    kubectl get node "$w" --no-headers 2>/dev/null | awk '{exit !($2 ~ /^Ready/)}' || continue
+    dns="$(timeout 60 kubectl debug "node/$w" -n harbortrace --image=busybox:1.36 -q --attach=true -i=false -- \
       nslookup -timeout=3 kubernetes.default.svc.cluster.local 10.43.0.10 2>/dev/null | grep -c '^Address: 10\.43\.' || true)"
     [[ "$dns" -ge 1 ]] && ok "cluster network from $w" \
       || bad "pods on $w cannot reach cluster DNS (on $w: sudo systemctl restart k3s-agent)"
@@ -331,7 +374,13 @@ check() {
   [[ "$(kubectl -n harbortrace get pods -l spark-role --field-selector status.phase=Running --no-headers 2>/dev/null | wc -l)" -eq 0 ]] \
     && ok "no Spark job running" || bad "a Spark job is still running"
   if command -v tailscale >/dev/null; then
-    tailscale status 2>/dev/null | awk '$1 ~ /^100\./ && $5 != "-" {printf "  link  %-18s %s\n", $2, ($0 ~ /direct/ ? "direct" : ($0 ~ /relay/ ? "relay (slower, still works)" : "offline?"))}'
+    # "offline" in tailscale status alone is not reliable (it can mean only the coordination server lost
+    # the machine), so a machine counts as off only when its Kubernetes node is NotReady too.
+    local down
+    down="$(kubectl get nodes --no-headers -o custom-columns='IP:.status.addresses[?(@.type=="InternalIP")].address,S:.status.conditions[?(@.type=="Ready")].status' 2>/dev/null | awk '$2 != "True" {print $1}' | tr '\n' ' ')"
+    tailscale status 2>/dev/null | awk -v down=" $down" '$1 ~ /^100\./ && $5 != "-" {
+      off = index(down, " " $1 " ") > 0
+      printf "  link  %-18s %s\n", $2, (off ? "off (machine or VM not running)" : ($0 ~ /direct/ ? "direct" : ($0 ~ /relay/ ? "relay (slower, still works)" : "unknown")))}'
   fi
   echo
   if (( problems == 0 )); then printf '%sReady for the demo.%s\n' "$bold$green" "$off"; else printf '%s%d problem(s) above.%s\n' "$bold$red" "$problems" "$off"; return 1; fi

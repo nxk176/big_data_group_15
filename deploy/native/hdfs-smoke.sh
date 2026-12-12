@@ -5,7 +5,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 hdfs="$HADOOP_HOME/bin/hdfs"
 fixture="$project_root/tests/fixtures/hdfs_smoke.txt"
 destination="$HDFS_URI/harbortrace/smoke/hdfs_smoke.txt"
-folder="$HDFS_URI/harbortrace/week02"
+folder="$HDFS_URI/harbortrace/smoke"
 test -x "$hdfs"
 test -f "$fixture"
 
