@@ -1,6 +1,6 @@
-# HarborTrace: Vu's presentation source
+# HarborTrace data and infrastructure: presentation draft
 
-Owner: Do Dang Vu. Prepared: 3 December 2026.
+Prepared: 3 December 2026. The final deck replaces this draft; it is kept as the source of the data and infrastructure slides.
 
 This Markdown source provides four slides on data and infrastructure for the team deck. Each slide has the text to show, a suggested figure and speaker notes for about one minute. The numbers come from the [data and infrastructure guide](data_infrastructure.md), the [k3s deployment guide](deploy_k3s.md) and the [lessons](report/).
 

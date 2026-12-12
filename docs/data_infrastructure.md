@@ -1,6 +1,6 @@
 # Data and infrastructure component
 
-Owner: Do Dang Vu — 20235578. This component prepares source data, publishes canonical observations (normalized position records) and replay messages, stores them in HDFS (Hadoop Distributed File System) and runs the supporting services. It produces the inputs for the processing engine; it does not reconstruct visits or write MongoDB.
+This component prepares source data, publishes canonical observations (normalized position records) and replay messages, stores them in HDFS (Hadoop Distributed File System) and runs the supporting services. It produces the inputs for the processing engine; it does not reconstruct visits or write MongoDB.
 
 | Part | Files |
 |---|---|
@@ -224,4 +224,4 @@ The fifteen-day all-port preparation was repeated on 23 November after the dupli
 - `replay-files` still loads one day into memory; all-port replay generation is the remaining bounded-memory item.
 - The all-port scope is a team decision that has not been taken; these runs measure its cost.
 
-Development used Claude Code assistance; the owner reviewed and ran every command above.
+Development used Claude Code assistance; every command above was reviewed and run.

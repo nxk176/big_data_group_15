@@ -1,0 +1,211 @@
+{
+  "canonical": "2024-01-01",
+  "rules": {
+    "confirm_minutes": 10,
+    "exit_minutes": 10,
+    "max_gap_minutes": 30
+  },
+  "spikes_inside_a_port": 344,
+  "vessels": 36,
+  "unit": "one trial per spike; a visit with several spikes is tried several times",
+  "trials_by_outcome": {
+    "any: reconciled visit loses all confirmation": 19,
+    "candidate_single_observation: visit_disappears": 66,
+    "candidate_with_other_observations: same_status_bounds_change": 34,
+    "candidate_with_other_observations: unchanged": 2,
+    "reconciled_with_other_observations: same_status_bounds_change": 28,
+    "reconciled_with_other_observations: status_reconciled_to_candidate": 15,
+    "reconciled_with_other_observations: unchanged": 172,
+    "reconciled_with_other_observations: visit_splits_0_of_2_parts_reconciled": 4,
+    "reconciled_with_other_observations: visit_splits_1_of_2_parts_reconciled": 7,
+    "reconciled_with_other_observations: visit_splits_2_of_2_parts_reconciled": 16
+  },
+  "distinct_original_visits_by_outcome": {
+    "any: reconciled visit changed in at least one trial": 33,
+    "any: reconciled visit loses all confirmation": 9,
+    "any: reconciled visit with a spike": 55,
+    "any: visit with a spike": 140,
+    "candidate_single_observation: visit_disappears": 66,
+    "candidate_with_other_observations: same_status_bounds_change": 19,
+    "candidate_with_other_observations: unchanged": 2,
+    "reconciled_with_other_observations: same_status_bounds_change": 23,
+    "reconciled_with_other_observations: status_reconciled_to_candidate": 8,
+    "reconciled_with_other_observations: unchanged": 37,
+    "reconciled_with_other_observations: visit_splits_0_of_2_parts_reconciled": 4,
+    "reconciled_with_other_observations: visit_splits_1_of_2_parts_reconciled": 5,
+    "reconciled_with_other_observations: visit_splits_2_of_2_parts_reconciled": 5
+  },
+  "reconciled_visits_unchanged_in_every_trial": 22,
+  "examples_of_status_changes": [
+    {
+      "mmsi": "338393461",
+      "port_id": "2031",
+      "spike_time": "2024-01-01T11:38:47+00:00",
+      "before": {
+        "status": "reconciled",
+        "first_inside": "2024-01-01T11:38:47+00:00",
+        "last_inside": "2024-01-01T12:00:06+00:00",
+        "observation_count": 3
+      },
+      "after": {
+        "status": "candidate",
+        "first_inside": "2024-01-01T11:54:18+00:00",
+        "last_inside": "2024-01-01T12:00:06+00:00",
+        "observation_count": 2
+      }
+    },
+    {
+      "mmsi": "338393461",
+      "port_id": "2031",
+      "spike_time": "2024-01-01T14:51:22+00:00",
+      "before": {
+        "status": "reconciled",
+        "first_inside": "2024-01-01T14:51:22+00:00",
+        "last_inside": "2024-01-01T15:03:10+00:00",
+        "observation_count": 2
+      },
+      "after": {
+        "status": "candidate",
+        "first_inside": "2024-01-01T15:03:10+00:00",
+        "last_inside": "2024-01-01T15:03:10+00:00",
+        "observation_count": 1
+      }
+    },
+    {
+      "mmsi": "338393461",
+      "port_id": "2031",
+      "spike_time": "2024-01-01T15:03:10+00:00",
+      "before": {
+        "status": "reconciled",
+        "first_inside": "2024-01-01T14:51:22+00:00",
+        "last_inside": "2024-01-01T15:03:10+00:00",
+        "observation_count": 2
+      },
+      "after": {
+        "status": "candidate",
+        "first_inside": "2024-01-01T14:51:22+00:00",
+        "last_inside": "2024-01-01T14:51:22+00:00",
+        "observation_count": 1
+      }
+    },
+    {
+      "mmsi": "338393461",
+      "port_id": "2031",
+      "spike_time": "2024-01-01T15:48:02+00:00",
+      "before": {
+        "status": "reconciled",
+        "first_inside": "2024-01-01T15:48:02+00:00",
+        "last_inside": "2024-01-01T16:06:20+00:00",
+        "observation_count": 3
+      },
+      "after": {
+        "status": "candidate",
+        "first_inside": "2024-01-01T15:57:21+00:00",
+        "last_inside": "2024-01-01T16:06:20+00:00",
+        "observation_count": 2
+      }
+    },
+    {
+      "mmsi": "338393461",
+      "port_id": "2031",
+      "spike_time": "2024-01-01T16:06:20+00:00",
+      "before": {
+        "status": "reconciled",
+        "first_inside": "2024-01-01T15:48:02+00:00",
+        "last_inside": "2024-01-01T16:06:20+00:00",
+        "observation_count": 3
+      },
+      "after": {
+        "status": "candidate",
+        "first_inside": "2024-01-01T15:48:02+00:00",
+        "last_inside": "2024-01-01T15:57:21+00:00",
+        "observation_count": 2
+      }
+    },
+    {
+      "mmsi": "338393461",
+      "port_id": "2031",
+      "spike_time": "2024-01-01T21:32:51+00:00",
+      "before": {
+        "status": "reconciled",
+        "first_inside": "2024-01-01T21:32:51+00:00",
+        "last_inside": "2024-01-01T21:51:13+00:00",
+        "observation_count": 2
+      },
+      "after": {
+        "status": "candidate",
+        "first_inside": "2024-01-01T21:51:13+00:00",
+        "last_inside": "2024-01-01T21:51:13+00:00",
+        "observation_count": 1
+      }
+    },
+    {
+      "mmsi": "338393461",
+      "port_id": "2031",
+      "spike_time": "2024-01-01T21:51:13+00:00",
+      "before": {
+        "status": "reconciled",
+        "first_inside": "2024-01-01T21:32:51+00:00",
+        "last_inside": "2024-01-01T21:51:13+00:00",
+        "observation_count": 2
+      },
+      "after": {
+        "status": "candidate",
+        "first_inside": "2024-01-01T21:32:51+00:00",
+        "last_inside": "2024-01-01T21:32:51+00:00",
+        "observation_count": 1
+      }
+    },
+    {
+      "mmsi": "338393461",
+      "port_id": "2031",
+      "spike_time": "2024-01-01T22:36:22+00:00",
+      "before": {
+        "status": "reconciled",
+        "first_inside": "2024-01-01T22:36:22+00:00",
+        "last_inside": "2024-01-01T22:50:49+00:00",
+        "observation_count": 2
+      },
+      "after": {
+        "status": "candidate",
+        "first_inside": "2024-01-01T22:50:49+00:00",
+        "last_inside": "2024-01-01T22:50:49+00:00",
+        "observation_count": 1
+      }
+    },
+    {
+      "mmsi": "338393461",
+      "port_id": "2031",
+      "spike_time": "2024-01-01T22:50:49+00:00",
+      "before": {
+        "status": "reconciled",
+        "first_inside": "2024-01-01T22:36:22+00:00",
+        "last_inside": "2024-01-01T22:50:49+00:00",
+        "observation_count": 2
+      },
+      "after": {
+        "status": "candidate",
+        "first_inside": "2024-01-01T22:36:22+00:00",
+        "last_inside": "2024-01-01T22:36:22+00:00",
+        "observation_count": 1
+      }
+    },
+    {
+      "mmsi": "360000000",
+      "port_id": "2440",
+      "spike_time": "2024-01-01T05:57:37+00:00",
+      "before": {
+        "status": "reconciled",
+        "first_inside": "2024-01-01T05:57:37+00:00",
+        "last_inside": "2024-01-01T06:09:36+00:00",
+        "observation_count": 2
+      },
+      "after": {
+        "status": "candidate",
+        "first_inside": "2024-01-01T06:09:36+00:00",
+        "last_inside": "2024-01-01T06:09:36+00:00",
+        "observation_count": 1
+      }
+    }
+  ]
+}

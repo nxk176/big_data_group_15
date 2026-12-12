@@ -399,3 +399,21 @@ def test_open_browser_connection_does_not_block_other_requests(db):
         finally:
             server.shutdown()
             worker.join()
+
+
+def test_quality_lab_page_and_scenarios():
+    app = make_app(mongomock.MongoClient().harbortrace)
+    status, headers, body = call(app, "/quality")
+    assert status == 200 and "Data quality lab" in body and "/assets/quality.js" in body
+    for asset in ("quality.js", "quality.css"):
+        assert call(app, f"/assets/{asset}")[0] == 200
+    status, _, body = call(app, "/api/scenarios")
+    listed = json.loads(body)["scenarios"]
+    assert status == 200 and len(listed) >= 15 and all(item["expected_met"] for item in listed)
+    status, _, body = call(app, "/api/scenarios/signal_gap")
+    result = json.loads(body)
+    assert status == 200 and result["expected_met"] and len(result["visits"]) == 2
+    status, _, body = call(app, "/api/scenarios/pass_through", "confirm_minutes=5")
+    assert status == 200 and json.loads(body)["visits"][0]["status"] == "reconciled"
+    assert call(app, "/api/scenarios/pass_through", "confirm_minutes=99")[0] == 400
+    assert call(app, "/api/scenarios/nope")[0] == 404

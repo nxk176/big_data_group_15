@@ -2,7 +2,7 @@
 
 Topic: Fault Tolerance (MongoDB and serving).
 
-Author: Nguyen Quang Huy (serving and analytics). Drafted by Nguyen Xuan Khai from the serving evidence. Evidence: [k3s deployment](../deploy_k3s.md#back-up-and-restore-mongodb), [serving and analytics guide](../serving_analytics_guide.md), [serving evidence](../serving_evidence.md). HDFS and Kafka are covered in [Lesson 11](lesson-fault-tolerance-hdfs-kafka.md).
+Evidence: [k3s deployment](../deploy_k3s.md#back-up-and-restore-mongodb), [serving and analytics guide](../serving_analytics_guide.md), [serving evidence](../serving_evidence.md). HDFS and Kafka are covered in [Lesson 11](lesson-fault-tolerance-hdfs-kafka.md).
 
 ## Problem Description
 

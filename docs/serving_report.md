@@ -1,8 +1,8 @@
-# HarborTrace serving and analytics: Huy's report contribution
+# HarborTrace serving and analytics: report draft
 
-Owner: Nguyen Quang Huy (20235505). Document date: 20 November 2026.
+Document date: 20 November 2026. The final text is in the [report](report/README.md).
 
-This source supplies Huy's component sections for the team report. It describes implemented behavior, recorded experiments, and remaining evidence. It does not certify the complete team report or completion of weeks 7–15.
+This source supplied the serving and analytics sections of the team report. It describes implemented behavior, recorded experiments, and remaining evidence. It does not certify the complete team report or completion of weeks 7–15.
 
 > **Status, 5 December 2026.** This is the draft of 20 November. The final text of these sections is in the [team report](report/README.md): lessons 9, 10, 12 and 13, and the architecture and implementation sections. The [status table](#remaining-acceptance-work) at the end lists what was done after this draft.
 
@@ -10,7 +10,7 @@ HarborTrace reconstructs observed vessel presence from Automatic Identification 
 
 ## Scope and evidence
 
-Huy owns MongoDB publication, the dashboard, Spark analytics, model evaluation, and application monitoring. Khai owns the processing engine. Vu owns data preparation and infrastructure. The components exchange contract `1.0` artifacts and provisional updates.
+This component covers MongoDB publication, the dashboard, Spark analytics, model evaluation and application monitoring. The processing engine and data preparation and infrastructure are the other two components. The components exchange contract `1.0` artifacts and provisional updates.
 
 The [current evidence record](serving_evidence.md) is the source for this revision's commands, measurements, environments, and input labels. The [component guide](serving_analytics_guide.md) supplies operational commands. The [delivery plan](serving_delivery_plan.md) defines the work and its acceptance boundaries.
 
@@ -177,4 +177,4 @@ Status on 5 December 2026 of the items this draft left open:
 | Peer review | Not done as a separate activity. Changes were merged through pull requests | Git history |
 | Team submission | Report sections and thirteen lessons are in `docs/report/`; the deck is assembled outside the repository | [team report](report/README.md) |
 
-AI assistants supported implementation and writing. Huy remains responsible for reviewing, explaining, and disclosing that assistance under course policy.
+AI assistants supported implementation and writing; the group reviewed the result and discloses that assistance under course policy.

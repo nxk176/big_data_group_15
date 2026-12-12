@@ -2,7 +2,7 @@
 
 Topic: System Integration.
 
-Author: Do Dang Vu. Evidence: [k3s deployment](../deploy_k3s.md), [data and infrastructure guide](../data_infrastructure.md).
+Evidence: [k3s deployment](../deploy_k3s.md), [data and infrastructure guide](../data_infrastructure.md).
 
 ## Problem Description
 

@@ -1,7 +1,6 @@
 # Serving delivery plan: weeks 7–15
 
 Date: 20 November 2026.
-Owner: Nguyen Quang Huy (20235505).
 
 The requested PR extends the existing serving component after week 6.
 The implementation keeps contract `1.0` and the existing engine interfaces.

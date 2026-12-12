@@ -72,6 +72,7 @@ else
   secret_manifest yaml | kubectl create -f -
 fi
 kubectl apply -f "$here/manifests/mongodb.yaml" -f "$here/manifests/kafka.yaml" -f "$here/manifests/spark-rbac.yaml"
+kubectl apply -f "$here/manifests/dashboard-rbac.yaml"
 sed "s#@REPO@#$project_root#g" "$here/manifests/dashboard.yaml" | kubectl apply -f -
 
 kubectl -n harbortrace rollout status statefulset/mongodb --timeout=300s

@@ -1,6 +1,8 @@
 # HarborTrace report
 
-IT4043E, Group 15: Nguyen Xuan Khai (20235508), Do Dang Vu (20235578), Nguyen Quang Huy (20235505).
+IT4043E, Group 15. Members and the task split: [work split](../work.md).
+
+The whole report as one document, with figures: [HarborTrace-report.pdf](HarborTrace-report.pdf). The sections below are its sources.
 
 Read the sections in this order. The lessons follow the problems we met while building and running HarborTrace. Each has four parts: problem, approaches tried, final solution and takeaways.
 
@@ -12,23 +14,22 @@ Read the sections in this order. The lessons follow the problems we met while bu
 
 ## Lessons learned
 
-| # | Lesson | Author |
-|---:|---|---|
-| 1 | [Every source row accounted for](lesson-data-ingestion.md) | Vu |
-| 2 | [The same visits, whatever the partitioning](lesson-spark-processing.md) | Khai |
-| 3 | [Provisional visits from late and repeated messages](lesson-stream-processing.md) | Khai |
-| 4 | [One store for each access pattern](lesson-data-storage.md) | Vu |
-| 5 | [Four components, one Kubernetes node](lesson-system-integration.md) | Vu |
-| 6 | [A stream 30 times slower than batch](lesson-performance-optimization.md) | Khai |
-| 7 | [A driver that died after its last batch](lesson-monitoring-debugging.md) | Khai |
-| 8 | [From two ports and one day to every port and fourteen days](lesson-scaling.md) | Khai |
-| 9 | [Provisional visits that never went away](lesson-data-quality-testing.md) | Huy |
-| 10 | [Who may write to MongoDB](lesson-security-governance.md) | Huy |
-| 11 | [Losing a DataNode, a broker or a half-written file](lesson-fault-tolerance-hdfs-kafka.md) | Vu |
-| 12 | [Never showing a half-published result](lesson-fault-tolerance-mongodb.md) | Huy |
-| 13 | [Which ports behave alike, and how vessels move between them](lesson-advanced-analytics.md) | Huy |
+| # | Lesson |
+|---:|---|
+| 1 | [Every source row accounted for](lesson-data-ingestion.md) |
+| 2 | [The same visits, whatever the partitioning](lesson-spark-processing.md) |
+| 3 | [Provisional visits from late and repeated messages](lesson-stream-processing.md) |
+| 4 | [One store for each access pattern](lesson-data-storage.md) |
+| 5 | [Four components, one Kubernetes node](lesson-system-integration.md) |
+| 6 | [A stream 30 times slower than batch](lesson-performance-optimization.md) |
+| 7 | [A driver that died after its last batch](lesson-monitoring-debugging.md) |
+| 8 | [From two ports and one day to every port and fourteen days](lesson-scaling.md) |
+| 9 | [Provisional visits that never went away](lesson-data-quality-testing.md) |
+| 10 | [Who may write to MongoDB](lesson-security-governance.md) |
+| 11 | [Losing a DataNode, a broker or a half-written file](lesson-fault-tolerance-hdfs-kafka.md) |
+| 12 | [Never showing a half-published result](lesson-fault-tolerance-mongodb.md) |
+| 13 | [Which ports behave alike, and how vessels move between them](lesson-advanced-analytics.md) |
 
-Lessons 9, 10, 12 and 13 were drafted by Khai from Huy's evidence.
 
 ## Appendix: topic coverage
 

@@ -1,6 +1,5 @@
 # Week 6: serving evidence
 
-Component owner: Nguyen Quang Huy (20235505).
 Execution date: 15 November 2026, Asia/Ho_Chi_Minh.
 
 Week 6 requires complete synthetic visits and updates, an isolated MongoDB import, queries, and schema validation.

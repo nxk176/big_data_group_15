@@ -26,7 +26,7 @@ stop_owned() {
   for _ in {1..30}; do
     if ! kill -0 "$pid" 2>/dev/null; then
       rm -f "$pid_file"
-      printf 'Stopped %s (PID %s)\n' "$label" "$pid"
+      printf 'Stopped %-10s on %s (PID %s)\n' "$label" "$(hostname)" "$pid"
       return
     fi
     sleep 1

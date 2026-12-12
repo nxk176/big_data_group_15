@@ -1,0 +1,49 @@
+# The dashboard's /cluster page reads which machines exist and which pods run where.
+# Read-only: get/list nodes (cluster-wide) and list pods in the harbortrace namespace; nothing else.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dashboard
+  namespace: harbortrace
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: harbortrace-dashboard-nodes
+rules:
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: harbortrace-dashboard-nodes
+subjects:
+  - {kind: ServiceAccount, name: dashboard, namespace: harbortrace}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: harbortrace-dashboard-nodes
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dashboard-pods
+  namespace: harbortrace
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dashboard-pods
+  namespace: harbortrace
+subjects:
+  - {kind: ServiceAccount, name: dashboard, namespace: harbortrace}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: dashboard-pods

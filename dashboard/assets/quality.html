@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>HarborTrace · Data quality lab</title>
+  <link rel="icon" href="/assets/beacon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/quality.css">
+  <script type="module" src="/assets/quality.js"></script>
+</head>
+<body>
+<main id="lab">
+  <header class="q-top">
+    <a class="q-brand" href="/"><img src="/assets/beacon.svg" alt="" width="24" height="24">HarborTrace</a>
+    <nav aria-label="Dashboard views">
+      <a href="/#pipeline">Pipeline</a><a href="/#map">Harbor map</a><a href="/#ports">Port atlas</a>
+      <a href="/results">Visit records</a><a href="/quality" aria-current="page">Data quality lab</a><a href="/cluster">Cluster</a>
+    </nav>
+  </header>
+
+  <section class="q-intro">
+    <div>
+      <p class="q-kicker">Dirty data, one case at a time</p>
+      <h1>What happens to a bad AIS message?</h1>
+      <p class="q-lede">Each scenario is a few raw rows around a small fictional port. The server runs them through the
+        <strong>same functions as the pipeline</strong> — validation, region check, port assignment, duplicate and
+        conflict rules, the visit state machine — and shows the fate of every row.</p>
+    </div>
+    <div class="q-score" aria-live="polite">
+      <strong id="q-pass">–</strong><span>scenarios meet their expected outcome</span>
+      <small>Same cases run as unit tests: <code>tests/unit/test_scenarios.py</code></small>
+    </div>
+  </section>
+
+  <div class="q-layout">
+    <aside class="q-list" aria-label="Scenarios">
+      <p class="q-hint">↑ ↓ to move between cases</p>
+      <div id="q-groups"></div>
+    </aside>
+
+    <article class="q-case" id="q-case" aria-live="polite">
+      <header class="q-casehead">
+        <p class="q-kicker" id="q-group"></p>
+        <h2 id="q-title"></h2>
+        <p id="q-problem" class="q-problem"></p>
+        <span id="q-expected" class="q-badge"></span>
+      </header>
+
+      <div class="q-grid">
+        <figure class="q-panel q-mapwrap">
+          <figcaption>Positions <span class="q-legend"><i class="k"></i>kept <i class="d"></i>duplicate <i class="x"></i>rejected</span></figcaption>
+          <svg id="q-map" viewBox="0 0 400 260" role="img" aria-label="Scenario positions around the port"></svg>
+          <p id="q-offmap" class="q-small"></p>
+        </figure>
+
+        <section class="q-panel q-decide">
+          <h3>Options we considered</h3>
+          <ul id="q-options"></ul>
+          <h3>What the pipeline does</h3>
+          <p id="q-decision" class="q-decision"></p>
+          <p id="q-why" class="q-why"></p>
+        </section>
+      </div>
+
+      <section class="q-panel">
+        <h3>Every row accounted for</h3>
+        <p id="q-equation" class="q-equation"></p>
+        <div class="q-tablewrap">
+          <table class="q-rows">
+            <thead><tr><th>#</th><th>MMSI</th><th>Time (UTC)</th><th>Position</th><th>Speed</th><th>Fate</th><th>Why</th></tr></thead>
+            <tbody id="q-rowbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="q-panel">
+        <div class="q-visithead">
+          <h3>Resulting visits</h3>
+          <label class="q-rule">Confirm a visit after
+            <input id="q-confirm" type="range" min="1" max="30" step="1" value="10">
+            <output id="q-confirm-out">10 min</output> inside</label>
+        </div>
+        <p id="q-rulenote" class="q-small"></p>
+        <div id="q-visits"></div>
+      </section>
+    </article>
+  </div>
+  <p class="q-foot">Synthetic port and positions, not NOAA or USACE data · code: <code>src/harbortrace/scenarios.py</code>,
+    terminal: <code>python scripts/dirty_scenarios.py</code></p>
+</main>
+</body>
+</html>

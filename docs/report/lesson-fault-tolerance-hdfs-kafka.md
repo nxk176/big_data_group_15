@@ -2,7 +2,7 @@
 
 Topic: Fault Tolerance (HDFS and Kafka).
 
-Author: Do Dang Vu. Serving-side fault tolerance (MongoDB generations, backup and restore) is in [Lesson 12](lesson-fault-tolerance-mongodb.md). Evidence: [k3s deployment](../deploy_k3s.md#losing-a-datanode), [data and infrastructure guide](../data_infrastructure.md).
+Serving-side fault tolerance (MongoDB generations, backup and restore) is in [Lesson 12](lesson-fault-tolerance-mongodb.md). Evidence: [k3s deployment](../deploy_k3s.md#losing-a-datanode), [data and infrastructure guide](../data_infrastructure.md).
 
 ## Problem Description
 
@@ -39,6 +39,10 @@ For each case we wanted evidence, not assumptions: a test that injects the failu
 
 No block was lost and reads never stopped. An earlier run on fifteen two-port days read all 3,499,987 rows with one DataNode killed. With only two DataNodes, missing replicas cannot be recreated elsewhere until the node returns; a third DataNode would let the NameNode re-replicate on its own.
 
+**Losing a whole machine (12 December, three machines, replication 3).** With one DataNode on each machine, every block had a copy on each of them. A worker VM was switched off while the batch engine was reading the three-day input from HDFS: Kubernetes marked the node NotReady 86 s after the switch-off was asked for, Spark gave the lost tasks to the two other machines, and the job finished with the single-machine `visits_sha256` and `fsck` HEALTHY, 0 missing blocks. The same test with the worker cut off the network on a phone hotspot finished in 238 s, and the worker came back by itself. Both runs ended before HDFS declared the silent DataNode dead (10.5 min), so the NameNode never had to re-replicate; the reads were served by the remaining replicas ([multi-node guide](../deploy_multinode.md#three-machines-12-december-2026)).
+
+The same day showed the opposite case. A fourth DataNode left on the main machine from the single-machine setup held the only replica of a small file written with replication 1 in week 2. Stopping it reported one missing block. We restarted it, raised the directory to replication 3, and only then removed it: replication protects only what was written with it.
+
 **Kafka: no loss, no duplicates, provable.**
 
 - The producer is idempotent with `acks=all`: a retried send cannot create a second copy or reorder a partition.
@@ -59,7 +63,7 @@ A rebuilt batch artifact has the same `visits_sha256`, so recovery can be proven
 ## Key Takeaways
 
 - Fault tolerance is a measured property: inject the failure, then count what survived. The replica test turned "replication 2 is configured" into "235,713 of 235,713 rows readable with a DataNode killed".
-- Know the detection delay of your failure detector. HDFS took about 15 minutes to act on a silent DataNode with default settings; monitoring in between shows a stale picture.
+- Know the detection delay of your failure detector. HDFS took about 15 minutes to act on a silent DataNode with default settings; Kubernetes needed 40–90 s to mark a silent node NotReady and Spark 120 s to drop a silent executor. Monitoring in between shows a stale picture.
 - Acknowledgements are not end-to-end proof. Comparing what was sent with what can be read back (counts plus an identity digest) is cheap and catches loss, duplication and tampering.
 - Make every step idempotent or atomic, so retries and restarts repair rather than corrupt.
-- Not covered: Kafka broker replication (one broker), NameNode high availability, and loss of the whole machine. Both DataNodes share one host, so a disk or host failure is still a single point of failure until worker machines are used.
+- Not covered: Kafka broker replication (one broker) and NameNode high availability. The loss of a worker machine is covered on the three-machine cluster; the loss of the main machine, which runs the NameNode, k3s server, MongoDB and Kafka, is not.

@@ -2,14 +2,15 @@
 
 Topic: Scaling.
 
-Author: Nguyen Xuan Khai. Evidence: [processing engine guide](../processing_engine.md) (scaling experiment, throughput, fourteen days, standalone master), [k3s deployment](../deploy_k3s.md).
+Evidence: [processing engine guide](../processing_engine.md) (scaling experiment, throughput, fourteen days, standalone master), [k3s deployment](../deploy_k3s.md).
 
 ## Problem Description
 
 The project started with one day and two ports: 235,713 observations and 370 visits. That scope is too small to evaluate analytics: only two ports can be clustered. So we scaled the engine in two directions:
 
-- **Wider:** every usable USACE port, 368 polygons. One day is then 7,293,107 observations from 14,857 vessels.
+- **Wider:** every usable USACE port, 368 polygons. One day is then 7,293,107 observations from 14,857 vessels. These engine experiments used the source rows after duplicate and conflict removal (7,293,408 − 215 − 86) without the regional filter; the current preparation also drops the 22,331 rows outside every port region and keeps 7,270,776 (Lesson 1). Rows outside every region cannot produce a visit; visits starting on 1 January are 20,487 with either input.
 - **Longer:** 14 days. That is 98,683,129 observations and 276,691 visits; the replay is 63.4 GB.
+- **The whole month:** on 12 December the batch engine ran over all 31 days of January: 221,295,480 observations, 589,645 visits (462,625 reconciled, 127,020 candidates) from 22,951 vessels in 266 ports, in 2,049 s (34 minutes) with local[8] and 64 partitions. Days 2–15 came from the November preparation and the other 17 days from the current code; re-preparing 15 January with the current code gave the same visits SHA-256, so the two can be mixed. Visits starting on 1 January equal the one-day run (20,487). Time grew 2.8 times for 2.2 times the observations on the same 7.8 GB machine ([manifest](../evidence/batch-all-ports-2024-01-01_31.json)).
 
 The hardware was one Windows laptop. WSL 2 got 7.8 GB of memory and up to 8 Spark cores, with the data on a second drive. Kubernetes was a single-node k3s cluster on the same machine. No cloud resources were bought.
 
@@ -23,7 +24,7 @@ Two questions followed. What limits one machine at this size? And what would act
 | **Vertical: more memory** | Not possible past 7.8 GB in WSL. Memory had to come from bounding the code instead: the first all-port stream attempt and the 14-day stream report ran the machine out of memory |
 | **Horizontal, same machine: Spark standalone master with 2 worker processes** (2 cores, 2 GB each) | All-port day: same SHA-256 as `local[4]`, 70 s against 61 s. The distributed code path works; there is no speed-up on one machine |
 | **Horizontal on Kubernetes: Spark driver and 2 executor pods on k3s** (`spark-submit --master k8s://`) | Two-port day from HDFS: same `visits.jsonl` SHA-256 as locally, 57 s including pod start-up. The stream from Kafka on k3s: 0 unexplained against batch |
-| **Horizontal across machines with Tailscale** (a second k3s node) | Run on 10 December. HDFS was moved to the node address, the worker cloned the checkout at the same path, and executors were allowed onto the worker. Two-port day: executors on both machines, every block replicated to the worker, 36 s, same SHA-256 ([multi-node guide](../deploy_multinode.md)). Streaming executors stay on the main machine |
+| **Horizontal across machines with Tailscale** (three k3s nodes by 12 December) | Three days, all ports, one 3-core executor per machine, two rounds: one machine 261 s and 247 s; two machines 157–286 s (0.86–1.58×); three machines 230 s and 237 s (1.13× and 1.04×); the same hash in every run. The same pair of machines took 157 s and 249 s in consecutive runs, so the network's variation hides any speed-up. On the phone hotspot used for the demo (about 10–14 MB/s between machines) one machine took 243 s, two 658 s and three 366 s ([multi-node guide](../deploy_multinode.md#three-machines-12-december-2026)). First run, 10 December, two machines: HDFS was moved to the node address, the worker cloned the checkout at the same path, and executors were allowed onto the worker. Two-port day: executors on both machines, every block replicated to the worker, same SHA-256. The engine took 19.5 s against 13.5 s on one node (36 s with pod start-up): slower, because the data is small and the machines talk through a VPN relay ([multi-node guide](../deploy_multinode.md)). Streaming executors stay on the main machine |
 
 ## Final Solution
 
@@ -59,6 +60,7 @@ Two questions followed. What limits one machine at this size? And what would act
 
 - **Fix the per-record cost before adding machines.** The port-count and state changes did more than any added core. More hardware would only have hidden the growth.
 - **Vertical scaling on one laptop helped up to about 4–8 cores.** Memory, not CPU, was the hard limit, and it was solved by bounding what one process holds.
-- **Equal output proves the code is ready to scale out.** The standalone master, the k3s pods and the two-machine k3s cluster gave identical hashes. That shows the code is ready for horizontal scaling, but it is not evidence of speed-up.
+- **Equal output proves the code is ready to scale out.** The standalone master, the k3s pods and the two- and three-machine k3s clusters gave identical hashes. That shows the code is ready for horizontal scaling, but it is not evidence of speed-up.
 - **Plan the stream's partitioning up front.** The checkpoint fixes the state partition count.
-- **Limits.** There was no auto-scaling. Every timing is from one shared laptop. The two-machine k3s run (10 December, [multi-node guide](../deploy_multinode.md)) gave the same hash with executors on both machines, which shows distribution, not speed-up.
+- **Limits.** There was no auto-scaling. Every timing is from one shared laptop. The three-machine runs (12 December, [multi-node guide](../deploy_multinode.md#three-machines-12-december-2026)) gave the same hash on every machine count and survived the loss of a machine, but on Wi-Fi with VMs the run-to-run variation (157 s against 249 s for the same pair) was larger than any gain from a machine, and on a phone hotspot the extra machines made the job slower.
+- **Measure twice before believing a speed-up.** One run gave 1.58× for two machines; the repeat gave 0.99×.

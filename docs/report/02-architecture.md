@@ -6,7 +6,7 @@ HarborTrace uses a **Lambda architecture**. Both layers read the same canonical 
 
 - The **batch layer** reconstructs complete visits from all stored data. It is the authority.
 - The **speed layer** keeps a provisional view while replay messages arrive.
-- The **serving layer** shows the newest complete batch generation, plus provisional visits for the period that batch does not yet cover.
+- The **serving layer** shows the newest complete batch generation, plus the provisional visits that no batch visit has replaced yet.
 
 ```mermaid
 flowchart LR
@@ -14,17 +14,17 @@ flowchart LR
     N[NOAA AIS GeoParquet<br/>one file per day]
     U[USACE port polygons<br/>pinned snapshot]
   end
-  subgraph Ingestion["Data and infrastructure (Vu)"]
+  subgraph Ingestion["Data and infrastructure"]
     P[Spark preparation<br/>validate, assign port,<br/>deduplicate, quarantine]
     R[Replay generator<br/>replay_id, retry copies]
   end
   H[(HDFS<br/>canonical Parquet day=...<br/>replication 2)]
   K[(Kafka topic<br/>4 partitions, key mmsi)]
-  subgraph Engine["Processing engine (Khai)"]
+  subgraph Engine["Processing engine"]
     B[Spark batch<br/>repartition by mmsi,<br/>sort, visit state machine]
     S[Spark Structured Streaming<br/>watermark 10 min,<br/>per-vessel state]
   end
-  subgraph Serving["Serving and analytics (Huy)"]
+  subgraph Serving["Serving and analytics"]
     G[(MongoDB<br/>generations + provisional)]
     D[Dashboard<br/>read-only user]
     A[Spark analytics<br/>MLlib, GraphFrames]
@@ -51,20 +51,20 @@ The stream is about 8.7 times more expensive for history. The late-arrival exper
 
 ## 2.2 Components and their roles
 
-| Component | Technology | Role | Owner |
-|---|---|---|---|
-| Source snapshots | NOAA GeoParquet, USACE GeoJSON, SHA-256 manifest | Immutable, checksummed inputs. A changed provider file is refused until reviewed | Vu |
-| Preparation | Spark (`spark_prepare.py`), Shapely STRtree | Validation, port assignment with uncertainty flags, duplicate and conflict resolution, quarantine with reasons, row accounting | Vu |
-| Distributed storage | HDFS 3.5.0, 2 DataNodes, replication 2 | Day-partitioned canonical Parquet (`day=YYYY-MM-DD`), verified readback and `fsck` placement | Vu |
-| Message queue | Kafka 4.1.2 (KRaft), idempotent producer, `acks=all` | Seeded replay keyed by `mmsi` (one vessel, one partition, order kept); sent against received accounting by offset | Vu |
-| Batch engine | Spark 3.5.7 (`engine.py`) | Completed-batch artifact: `visits.jsonl`, manifest, physical plan, published by rename, never overwritten | Khai |
-| Streaming engine | Spark Structured Streaming (`streaming.py`, `stream_state.py`) | Provisional updates per vessel cohort `(cohort_id, seq)`, checkpointed offsets and state, per-batch metrics | Khai |
-| Engine monitoring | `monitoring.py`, `engine_monitor.py` | Progress, threshold alerts, Kafka lag and log summary from checkpoint and metrics files | Khai |
-| Serving store | MongoDB 7 with authentication | Immutable generations (`loading` → `complete` → active pointer, lease with fencing token), provisional cohorts, audit log | Huy |
-| Update importer | `update_import.py` | Applies stream update directories in order, idempotently, with a receipt per batch | Huy |
-| Dashboard | WSGI app (`dashboard/app.py`, `station.py`) with a read-only MongoDB user | Pipeline page with harbor map and port atlas (`/`); filtered visit records, hourly chart, provisional section and uncertainty (`/results`); `/healthz` and `/metrics` | Huy |
-| Analytics | Spark SQL, MLlib, GraphFrames (`analytics.py`) | Window functions, pivot/unpivot, UDF, join strategies, time series, KMeans on port profiles, port-transition graph | Huy |
-| Orchestration | k3s (single-node Kubernetes) | Runs MongoDB, Kafka, the dashboard and every Spark job as pods | Vu |
+| Component | Technology | Role |
+|---|---|---|
+| Source snapshots | NOAA GeoParquet, USACE GeoJSON, SHA-256 manifest | Immutable, checksummed inputs. A changed provider file is refused until reviewed |
+| Preparation | Spark (`spark_prepare.py`), Shapely STRtree | Validation, port assignment with uncertainty flags, duplicate and conflict resolution, quarantine with reasons, row accounting |
+| Distributed storage | HDFS 3.5.0: 2 DataNodes and replication 2 on one machine; 3 DataNodes (one per machine) and replication 3 on the cluster | Day-partitioned canonical Parquet (`day=YYYY-MM-DD`), verified readback and `fsck` placement |
+| Message queue | Kafka 4.1.2 (KRaft), idempotent producer, `acks=all` | Seeded replay keyed by `mmsi` (one vessel, one partition, order kept); sent against received accounting by offset |
+| Batch engine | Spark 3.5.7 (`engine.py`) | Completed-batch artifact: `visits.jsonl`, manifest, physical plan, published by rename, never overwritten |
+| Streaming engine | Spark Structured Streaming (`streaming.py`, `stream_state.py`) | Provisional updates per vessel cohort `(cohort_id, seq)`, checkpointed offsets and state, per-batch metrics |
+| Engine monitoring | `monitoring.py`, `engine_monitor.py` | Progress, threshold alerts, Kafka lag and log summary from checkpoint and metrics files |
+| Serving store | MongoDB 7 with authentication | Immutable generations (`loading` → `complete` → active pointer, lease with fencing token), provisional cohorts, audit log |
+| Update importer | `update_import.py` | Applies stream update directories in order, idempotently, with a receipt per batch |
+| Dashboard | WSGI app (`dashboard/app.py`, `station.py`) with a read-only MongoDB user | Pipeline page with harbor map and port atlas (`/`); filtered visit records, hourly chart, provisional section and uncertainty (`/results`); `/healthz` and `/metrics` |
+| Analytics | Spark SQL, MLlib, GraphFrames (`analytics.py`) | Window functions, pivot/unpivot, UDF, join strategies, time series, KMeans on port profiles, port-transition graph |
+| Orchestration | k3s (Kubernetes): a main node and worker machines joined over Tailscale | Runs MongoDB, Kafka, the dashboard and every Spark job as pods |
 
 ## 2.3 Data flow
 
@@ -121,6 +121,15 @@ one machine: Windows 11 + WSL 2 Ubuntu 24.04 (demo laptop) or an Ubuntu VM
      ├── kafka-0      Kafka 4.1.2, KRaft                127.0.0.1:30092 | kafka.harbortrace.svc:9092
      ├── dashboard    read-only MongoDB user            127.0.0.1:30050
      └── Spark pods   driver + executors per job (spark-submit --master k8s://, hostNetwork)
+```
+
+With several machines (section 3.3), the main machine keeps everything above, and each worker adds a k3s agent and an HDFS DataNode. Workers are tainted, so only Spark executors run there:
+
+```text
+worker machine: Ubuntu 24.04 VM (Lima or Multipass) on a teammate's Mac, joined over Tailscale
+├── native   HDFS DataNode, registered with the main NameNode
+└── k3s      agent, label harbortrace.io/role=worker, taint harbortrace.io/worker:NoSchedule
+     └── Spark executor pods of jobs run with HARBORTRACE_SPARK_NODES=all
 ```
 
 Only official images are used, and pods read the checkout through a `hostPath` mount. The [k3s guide](../deploy_k3s.md) gives the design decisions (host networking, fixed driver ports, a least-privilege service account) and the steps from an empty machine.

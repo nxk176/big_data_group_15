@@ -2,7 +2,7 @@
 
 Topic: Performance Optimization.
 
-Author: Nguyen Xuan Khai. Evidence: [processing engine guide](../processing_engine.md#streaming-throughput-20-november-2026-real-data-sample) (streaming throughput, scaling experiment, fourteen days).
+Evidence: [processing engine guide](../processing_engine.md#streaming-throughput-20-november-2026-real-data-sample) (streaming throughput, scaling experiment, fourteen days).
 
 ## Problem Description
 

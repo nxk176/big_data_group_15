@@ -2,7 +2,7 @@
 
 Topic: Data Processing with Spark.
 
-Author: Nguyen Xuan Khai. Evidence: [processing engine guide](../processing_engine.md), [k3s deployment](../deploy_k3s.md).
+Evidence: [processing engine guide](../processing_engine.md), [k3s deployment](../deploy_k3s.md).
 
 ## Problem Description
 
@@ -61,6 +61,6 @@ The 14-day parity check found 17 visits that differ only in fields describing ne
 - **Sequential logic.** When the logic is a state machine over ordered events, use a single `repartition` on the entity key plus `sortWithinPartitions`. The plan then has exactly one shuffle and no global sort.
 - **Determinism.** Make the output deterministic, and check equality by hash. That one check proved that the standalone master, the k3s pods, the partition counts and the new `VesselTracker` changed nothing.
 - **Work per record.** Keep state only where it is needed. One machine per port made the work grow with the boundary layer, and keeping only open visits removed that growth.
-- **Persist with care.** Persist only a result that is used more than once, and release it. Vu's preparation job ran out of memory when it cached intermediate results at 15 days (see [Lesson 1](lesson-data-ingestion.md)).
+- **Persist with care.** Persist only a result that is used more than once, and release it. The preparation job ran out of memory when it cached intermediate results at 15 days (see [Lesson 1](lesson-data-ingestion.md)).
 - **Read the physical plan before tuning.** With no join, the cost-based optimizer was irrelevant. AQE's partition coalescing was disabled by our own explicit count, and that was intended.
 - **Limits.** Every timing is from one laptop. The standalone master and k3s runs check the distributed code path, not speed-up across machines.

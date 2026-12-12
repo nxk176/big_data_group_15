@@ -2,7 +2,7 @@
 
 Topic: Data Quality & Testing.
 
-Author: Nguyen Quang Huy (serving and analytics). Drafted by Nguyen Xuan Khai from the serving evidence. Evidence: [serving evidence](../serving_evidence.md), [serving and analytics guide](../serving_analytics_guide.md), [k3s deployment](../deploy_k3s.md).
+Evidence: [serving evidence](../serving_evidence.md), [serving and analytics guide](../serving_analytics_guide.md), [k3s deployment](../deploy_k3s.md).
 
 ## Problem Description
 
@@ -55,7 +55,7 @@ A record that fails is rejected with a reason, and the published view stays as i
 | Integration, real MongoDB | Publication races, provisional races, invalid input, a killed publisher and its recovery | 29 passed (20 Nov) |
 | Integration, deployed k3s | Reader and writer roles, refused writes, the published generation | 2 passed (5 Dec) |
 | End to end | One real day through engine, Kafka, MongoDB and dashboard, locally and on k3s | counts equal at every step (3 Dec) |
-| Full suite | `PYTHONPATH=src:. python -m pytest -q` | 273 passed, 32 skipped, 0 failed (11 Dec) |
+| Full suite | `PYTHONPATH=src:. python -m pytest -q` | 298 passed, 32 skipped, 0 failed (12 Dec) |
 
 The last known failure, the test of a missing Java runtime, was a fault of the test: it pretended that every file existed. It was fixed on 11 December. The 32 skips need a running service (MongoDB, HDFS, Kafka or k3s) and are run separately against those services.
 

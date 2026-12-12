@@ -13,6 +13,8 @@ Pages and endpoints (all GET):
     /api/summary       counts by port and status
     /api/hourly        hourly aggregates
     /api/provisional   provisional cohorts and visits (clearly separate)
+    /cluster           live view of the machines, Spark executors and HDFS DataNodes
+    /api/cluster       the same as JSON (read-only Kubernetes, Spark driver and NameNode APIs)
     /healthz           health and alerts (HTTP 503 when critical)
     /metrics           application metrics in Prometheus text format
 
@@ -147,7 +149,8 @@ class Dashboard:
         METRICS.observe("http_request", elapsed)
         LOG.info(json.dumps({"path": path, "status": int(status.split()[0]), "ms": round(elapsed * 1000, 2)}))
         headers += [("X-Content-Type-Options", "nosniff"), ("Cache-Control", "no-store"),
-                    ("Content-Security-Policy", "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; "
+                    ("Content-Security-Policy", "default-src 'none'; script-src 'self'; connect-src 'self' "
+                                                "http://localhost:8051 http://127.0.0.1:8051; style-src 'self' 'unsafe-inline'; "
                                                 "img-src 'self'; base-uri 'none'; form-action 'self'"),
                     ("Content-Length", str(len(body)))]
         start_response(status, headers)
@@ -177,6 +180,31 @@ class Dashboard:
             return "200 OK", [("Content-Type", "text/plain; version=0.0.4")], METRICS.prometheus().encode()
         if path == "/api/pipeline":
             return self._json("200 OK", station.pipeline_evidence())
+        if path == "/quality":
+            return "200 OK", [("Content-Type", "text/html; charset=utf-8")], station.asset("quality.html")
+        if path == "/cluster":
+            return "200 OK", [("Content-Type", "text/html; charset=utf-8")], station.asset("cluster.html")
+        if path == "/api/cluster":
+            from dashboard import cluster
+            return self._json("200 OK", cluster.snapshot())
+        if path.startswith("/api/scenarios"):
+            from harbortrace import scenarios  # needs shapely; imported only for the lab
+        if path == "/api/scenarios":
+            return self._json("200 OK", {"scenarios": [
+                {**item, "expected_met": scenarios.evaluate(item["id"])["expected_met"]} for item in scenarios.catalogue()]})
+        if path.startswith("/api/scenarios/"):
+            values = params.get("confirm_minutes", [str(Rules().confirm_minutes)])
+            message = "confirm_minutes must be one whole number from 1 to 30"
+            try:
+                minutes = int(values[0])
+            except ValueError as error:
+                raise ValidationError(message) from error
+            if len(values) != 1 or not 1 <= minutes <= 30:
+                raise ValidationError(message)
+            try:
+                return self._json("200 OK", scenarios.evaluate(path.removeprefix("/api/scenarios/"), minutes))
+            except KeyError:
+                return self._json("404 Not Found", {"error": "unknown scenario"})
         if path == "/api/spark/ports":
             if self.ranking is None:
                 return self._json("503 Service Unavailable", {"error": "No Spark artifact is open on this server"})
@@ -227,7 +255,7 @@ class Dashboard:
                  f"<title>HarborTrace · Visit records</title><style>{STYLE}</style></head><body><main>",
                  "<nav aria-label='Dashboard views'><strong><img src='/assets/beacon.svg' width='23' height='23' alt=''>HarborTrace</strong>"
                  "<a href='/#pipeline'>Pipeline</a><a href='/#map'>Harbor map</a><a href='/#ports'>Port atlas</a>"
-                 "<a href='/results' aria-current='page'>Visit records</a></nav>",
+                 "<a href='/results' aria-current='page'>Visit records</a><a href='/quality'>Data quality lab</a><a href='/cluster'>Cluster</a></nav>",
                  "<h1>Visit records</h1><p class='muted'>Each record groups a vessel’s observed positions inside a port. "
                  "Filter the published batch by port, date, status or vessel ID.</p>"]
         if generation is None:

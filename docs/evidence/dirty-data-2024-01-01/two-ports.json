@@ -1,0 +1,67 @@
+{
+  "canonical": "canonical",
+  "visits_artifact": "k3s-check-20261203",
+  "preparation": {
+    "quarantine_by_reason": {
+      "duplicate": 7
+    },
+    "accounting": {
+      "accounted_rows": 7293408,
+      "canonical_rows": 235713,
+      "conflict_rows": 0,
+      "duplicate_rows": 7,
+      "invalid": 0,
+      "outside_region": 7057688,
+      "region_rows": 235720,
+      "source_rows": 7293408
+    }
+  },
+  "position_jumps": {
+    "observations": 235713,
+    "vessels": 589,
+    "consecutive_pairs": 235124,
+    "pairs_over_50_knots": 63,
+    "vessels_over_50_knots": 14,
+    "pairs_over_100_knots": 5,
+    "vessels_over_100_knots": 5,
+    "pairs_over_500_knots": 1,
+    "vessels_over_500_knots": 1,
+    "vessels_with_3_or_more_jumps_over_500_knots": 0,
+    "share_pairs_over_50_knots": 0.000268,
+    "isolated_spikes": 1,
+    "isolated_spikes_inside_a_port": 0,
+    "spikes_inside_a_port_with_both_neighbours_in_that_port": 0,
+    "spikes_that_enter_a_port_the_neighbours_are_not_in": 0,
+    "what_the_visit_rules_made_of_spikes_inside_a_port": {}
+  },
+  "visit_noise": {
+    "visits": 370,
+    "by_station_type": {
+      "ship": 370
+    },
+    "non_ship_visits": [],
+    "by_status": {
+      "reconciled": 271,
+      "candidate": 99
+    },
+    "candidates_with_at_most_2_observations": 37,
+    "quality_flags": {
+      "source_ids_sampled": 238,
+      "boundary_topology_repaired": 230,
+      "left_censored": 179,
+      "right_censored": 176,
+      "input_range_ended": 152,
+      "near_boundary": 143,
+      "insufficient_confirmation": 99,
+      "short_excursion_or_boundary_jitter": 33,
+      "long_gap_unknown_continuity": 24,
+      "ambiguous_observation": 1
+    }
+  },
+  "visits_of_vessels_with_repeated_impossible_jumps": {
+    "vessels": 0,
+    "visits": 0,
+    "reconciled": 0,
+    "share_of_all_visits": 0.0
+  }
+}

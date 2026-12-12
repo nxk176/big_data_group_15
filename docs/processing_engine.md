@@ -1,6 +1,6 @@
 # Processing engine guide
 
-Owner: Nguyen Xuan Khai (20235508). Component scope from the team plan: Spark batch and streaming, visit reconstruction, late-data reconciliation, correctness checks and processing performance.
+Component scope: Spark batch and streaming, visit reconstruction, late-data reconciliation, correctness checks and processing performance.
 
 This guide records what the engine does, how to run it, what was measured and what is still missing. Results marked **real** use NOAA AIS data for the Los Angeles/Long Beach region (ports 4120 and 4110) prepared by the week-five ingestion; everything else is synthetic and checks behaviour only.
 
@@ -256,4 +256,4 @@ Limits: the batch receipt hashes the whole directory, `emitted_at` included, so 
 
 ## Provenance
 
-`visits.py` and `spark_core.py` come from the prototype built before the repository's first commit and were published in weeks 4–5. The prototype's batch runner wrote Parquet without the serving manifest and required a laptop-specific configuration; its streaming job kept every message per vessel and wrote to MongoDB directly. `engine.py`, `stream_state.py`, `streaming.py`, their runners and tests are new code written for this milestone against the fixtures and formats published by the other two components. Development used AI coding assistance (Claude Code); the owner reviews and is responsible for the result.
+`visits.py` and `spark_core.py` come from the prototype built before the repository's first commit and were published in weeks 4–5. The prototype's batch runner wrote Parquet without the serving manifest and required a laptop-specific configuration; its streaming job kept every message per vessel and wrote to MongoDB directly. `engine.py`, `stream_state.py`, `streaming.py`, their runners and tests are new code written for this milestone against the fixtures and formats published by the other two components. Development used AI coding assistance (Claude Code); every change was reviewed and tested.

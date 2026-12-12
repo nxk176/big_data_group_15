@@ -19,6 +19,12 @@ STATIC_TYPES = {
     "pipeline.js": "text/javascript",
     "chart.js": "text/javascript",
     "beacon.svg": "image/svg+xml",
+    "quality.css": "text/css",
+    "quality.js": "text/javascript",
+    "quality.html": "text/html",
+    "cluster.html": "text/html",
+    "cluster.css": "text/css",
+    "cluster.js": "text/javascript",
 }
 
 
