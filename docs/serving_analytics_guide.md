@@ -49,7 +49,7 @@ Ubuntu/WSL2 with Python 3.12 and Java 17 (the team baseline), from the repositor
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-serving.txt
+python -m pip install -r requirements.txt
 ```
 
 Run all component tests (no MongoDB server is required, because the unit tests use `mongomock`):
@@ -159,7 +159,7 @@ HARBORTRACE_TEST_MONGO_URI=$HARBORTRACE_MONGO_URI python -m pytest tests/integra
 To serve the week-5 engine output (the current published processing path), run the pipeline, package its visits and import them:
 
 ```bash
-PYTHONPATH=src python scripts/week05_ingestion.py
+PYTHONPATH=src python scripts/ingestion_check.py
 ```
 
 ```bash
@@ -178,13 +178,13 @@ Without the package and JAR, the output reports DataFrame transitions and explai
 
 ## Observed results so far (2 November 2026, synthetic input)
 
-The [week-6 evidence](week06_serving.md) records the real MongoDB execution on 15 November 2026.
+The [week-6 evidence](history/week06_serving.md) records the real MongoDB execution on 15 November 2026.
 Its 12 integration tests cover complete import, queries, schema rejection, and the provisional update sequence.
 The older results below remain the original synthetic development record.
 
 | Check | Command | Observed |
 |---|---|---|
-| Unit and component tests | `python -m pytest -q` in a fresh venv from `requirements-serving.txt` | 72 passed, 1 skipped (the real-MongoDB test without a server) |
+| Unit and component tests | `python -m pytest -q` in a fresh venv from `requirements.txt` | 72 passed, 1 skipped (the real-MongoDB test without a server) |
 | Fixture reproducibility | `make_serving_fixtures.py --check` | `fixtures up to date` |
 | Publication walkthrough | `serving_import.py --memory demo` | 11/11 checks passed. Generation A was published, and retrying it did nothing. A simulated crash after 4 of 11 visits left A active, and readers saw only A. The retry completed B. Rollback reactivated A. A stale fencing token was refused. All 7 provisional steps (applied, duplicate, conflict, delete, stale, snapshot) behaved as expected. |
 | Engine output → serving | week-5 runner → `package` → `import` | The 2 Spark-written visits passed full validation and were published as one generation |
@@ -219,7 +219,7 @@ The custom aggregates run inside the JVM. An earlier pandas grouped-aggregate UD
 
 | Plan item | Status |
 |---|---|
-| Week 6: complete fixtures and isolated MongoDB import/query with schema validation | Executed on MongoDB 8.0.17 with synthetic inputs on 15 November 2026. All 12 integration tests passed. See the [week-6 evidence](week06_serving.md). |
+| Week 6: complete fixtures and isolated MongoDB import/query with schema validation | Executed on MongoDB 8.0.17 with synthetic inputs on 15 November 2026. All 12 integration tests passed. See the [week-6 evidence](history/week06_serving.md). |
 | Week 7–8: dashboard filters/uncertainty, activation, replacement, retries, and stale updates | Local component work is exercised by dashboard tests and real MongoDB concurrency tests. See the [current evidence](serving_evidence.md). |
 | Week 9 gate: import actual engine output and reconcile dashboard counts | A Spark batch from the two-observation real excerpt matches MongoDB, summary, and HTTP counts. Larger real artifacts and joint reconciliation remain outstanding. |
 | Week 10: versioned remote connections | The URI, database and token are parameters. A deployed MongoDB and dashboard depend on the infrastructure layer (k3s). |

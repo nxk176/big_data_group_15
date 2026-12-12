@@ -5,7 +5,7 @@
       "mmsi",
       "event_time"
     ],
-    "path": "week06_canonical.jsonl",
+    "path": "canonical.jsonl",
     "row_accounting": {
       "accounted_rows": 14,
       "canonical_rows": 7,
@@ -24,7 +24,7 @@
   "generated_by": "PYTHONPATH=src python scripts/data_storage.py fixtures",
   "kind": "synthetic",
   "origin": {
-    "fixture": "tests/fixtures/week05_ingestion.json",
+    "fixture": "tests/fixtures/ingestion_source.json",
     "sha256": "0b8b6bb51e1bf9f6a50816a8f437f2e7e2ed127ff8be5122bc19b7639e5add4b"
   },
   "replay": {
@@ -46,7 +46,7 @@
       "event_time",
       "mmsi"
     ],
-    "path": "week06_replay.jsonl",
+    "path": "replay.jsonl",
     "replay_run_id": "fixture-replay-week06",
     "seed": 20261102,
     "sha256": "25710cbc7cd5e7efaf70382133b5650965875bbbeef9ea024c0c26d50b1046d3",

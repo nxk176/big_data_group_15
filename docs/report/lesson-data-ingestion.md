@@ -2,7 +2,7 @@
 
 Topic: Data Ingestion.
 
-Evidence: [data and infrastructure guide](../data_infrastructure.md), [week-five ingestion](../week05_ingestion.md), [k3s deployment](../deploy_k3s.md).
+Evidence: [data and infrastructure guide](../data_infrastructure.md), [week-five ingestion](../history/week05_ingestion.md), [k3s deployment](../deploy_k3s.md).
 
 ## Problem Description
 

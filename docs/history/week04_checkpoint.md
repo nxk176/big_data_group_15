@@ -6,7 +6,7 @@ The [week-three Lambda diagram](week03_architecture.md) (batch plus provisional 
 
 ## Run from a fresh checkout
 
-The lecturer's first-checkpoint instruction is to show progress with Git ready, executable code, data and system architecture. For 26 October, show the repository and run the command below, identify the included inputs and local official datasets, and explain `docs/week03_architecture.md`. This is a progress checkpoint; the complete final rubric is a later acceptance target.
+The lecturer's first-checkpoint instruction is to show progress with Git ready, executable code, data and system architecture. For 26 October, show the repository and run the command below, identify the included inputs and local official datasets, and explain `docs/history/week03_architecture.md`. This is a progress checkpoint; the complete final rubric is a later acceptance target.
 
 If the existing laptop environment is already installed, open Ubuntu directly and run:
 
@@ -14,16 +14,16 @@ If the existing laptop environment is already installed, open Ubuntu directly an
 cd /mnt/e/big_data
 source ~/.venvs/harbortrace/bin/activate
 export PYTHONPATH="$PWD/src"
-python scripts/week04_checkpoint.py
+python scripts/visit_fixture_check.py
 ```
 
-Use Ubuntu 24.04 / WSL2 (Windows Subsystem for Linux, version 2), Python 3.12, and Java 17. Run from the repository root; on the laptop, first run `cd /mnt/e/big_data`. The [README](../README.md) includes cloning. Once dependencies are installed, only fixtures (test inputs with expected results) are needed, without Kafka (an event-streaming platform), MongoDB (a document database), or the full NOAA (National Oceanic and Atmospheric Administration) file.
+Use Ubuntu 24.04 / WSL2 (Windows Subsystem for Linux, version 2), Python 3.12, and Java 17. Run from the repository root; on the laptop, first run `cd /mnt/e/big_data`. The [README](../../README.md) includes cloning. Once dependencies are installed, only fixtures (test inputs with expected results) are needed, without Kafka (an event-streaming platform), MongoDB (a document database), or the full NOAA (National Oceanic and Atmospheric Administration) file.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-week04.txt
-PYTHONPATH=src python scripts/week04_checkpoint.py
+python -m pip install -r requirements.txt
+PYTHONPATH=src python scripts/visit_fixture_check.py
 ```
 
 Default tables show synthetic visits (reconstructed periods of observed presence), a real excerpt (small data extract), and summary metrics. Add `--details` for provenance (links to source evidence) and the physical plan (Spark's executed operators). Use `--json` for JSON (JavaScript Object Notation, a structured text format). The real row count is measured and checked.
@@ -48,7 +48,7 @@ CHECKPOINT SUMMARY
 +-----------------------------+-------+
 ```
 
-Release verification on 2026-10-25 exported the staged Git files to a clean directory and ran `PYTHONPATH=src python scripts/week04_checkpoint.py --details` using the existing WSL Python environment. The command exited 0 with the same summary. The clean directory contained only the Git release files, so the demo did not rely on unpublished project modules or the local full dataset.
+Release verification on 2026-10-25 exported the staged Git files to a clean directory and ran `PYTHONPATH=src python scripts/visit_fixture_check.py --details` using the existing WSL Python environment. The command exited 0 with the same summary. The clean directory contained only the Git release files, so the demo did not rely on unpublished project modules or the local full dataset.
 
 JSONL (JSON Lines, one JSON object per line) fixtures use LF (Line Feed) endings enforced by `.gitattributes`, preserving the sample checksum (file-integrity fingerprint) on Windows and Linux.
 
@@ -68,7 +68,7 @@ The included `real_ais_excerpt.jsonl` contains exactly two canonical rows from o
 
 1. Open the [architecture diagram](week03_architecture.md) and identify batch authority, provisional Kafka path, HDFS, and MongoDB serving.
 2. Show the source provenance and row accounting above, then open the two-row real excerpt and five-case synthetic fixture.
-3. Run `PYTHONPATH=src python scripts/week04_checkpoint.py`; explain the physical sort, 6 fixture visits, and one censored real excerpt visit.
+3. Run `PYTHONPATH=src python scripts/visit_fixture_check.py`; explain the physical sort, 6 fixture visits, and one censored real excerpt visit.
 4. If HDFS is already configured on the laptop, repeat the [week-two storage smoke](week02_hadoop.md). This is a separate check; the checkpoint Spark demo does not use HDFS.
 
 The full local prototype has later-stage processing and data, but this reviewed Git slice is bounded. No multi-node deployment, live AIS ingestion, or independent berth/call truth is demonstrated by this checkpoint.

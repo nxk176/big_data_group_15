@@ -14,7 +14,7 @@ This component covers MongoDB publication, the dashboard, Spark analytics, model
 
 The [current evidence record](serving_evidence.md) is the source for this revision's commands, measurements, environments, and input labels. The [component guide](serving_analytics_guide.md) supplies operational commands. The [delivery plan](serving_delivery_plan.md) defines the work and its acceptance boundaries.
 
-The historical [week-6 record](week06_serving.md) reports 153 passed tests and two Hadoop Distributed File System (HDFS) skips on 15 November 2026. That run used Java 17 and a real local MongoDB server. Its serving inputs were synthetic. Those counts describe that dated run, not the current suite or a deployed cluster.
+The historical [week-6 record](history/week06_serving.md) reports 153 passed tests and two Hadoop Distributed File System (HDFS) skips on 15 November 2026. That run used Java 17 and a real local MongoDB server. Its serving inputs were synthetic. Those counts describe that dated run, not the current suite or a deployed cluster.
 
 Three evidence classes remain separate:
 

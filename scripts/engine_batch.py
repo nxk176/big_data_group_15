@@ -18,7 +18,7 @@ from harbortrace.engine import engine_session, run_batch
 from harbortrace.visits import Rules, reconstruct
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests/fixtures/canonical/week06_canonical.jsonl"
+FIXTURE = ROOT / "tests/fixtures/canonical/canonical.jsonl"
 
 
 def check_fixture(output: Path) -> None:

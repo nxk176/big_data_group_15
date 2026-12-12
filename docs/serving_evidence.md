@@ -202,13 +202,13 @@ kill "$jan1_dashboard"
 ## Reproduce the component
 
 Use the repository root with Python 3.12, Java 17, and a running local MongoDB server.
-The [week-6 guide](week06_serving.md#reproduce-the-tests) describes native MongoDB startup on port 27027.
+The [week-6 guide](history/week06_serving.md#reproduce-the-tests) describes native MongoDB startup on port 27027.
 Set `JAVA_HOME` to your installed Java 17 directory before the Spark commands.
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-serving.txt -r requirements-engine.txt
+python -m pip install -r requirements.txt
 export HARBORTRACE_MONGO_URI=mongodb://127.0.0.1:27027
 ```
 
@@ -239,7 +239,7 @@ Run the file-fed streaming example and its directory import:
 
 ```bash
 mkdir -p data/stream/huy-weeks07-15-input
-cp tests/fixtures/canonical/week06_replay.jsonl data/stream/huy-weeks07-15-input/input.jsonl
+cp tests/fixtures/canonical/replay.jsonl data/stream/huy-weeks07-15-input/input.jsonl
 PYTHONPATH=src SPARK_LOCAL_IP=127.0.0.1 python scripts/engine_stream.py \
   --source data/stream/huy-weeks07-15-input --output data/stream/huy-weeks07-15 \
   --stream-id huy-weeks07-15 --ports 9001

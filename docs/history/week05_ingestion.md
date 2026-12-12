@@ -9,8 +9,8 @@ Run in Ubuntu with Python 3.12 and Java 17, from the repository root:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-week05.txt
-PYTHONPATH=src python scripts/week05_ingestion.py
+python -m pip install -r requirements.txt
+PYTHONPATH=src python scripts/ingestion_check.py
 ```
 
 On the existing project laptop, use its installed environment instead:
@@ -19,10 +19,10 @@ On the existing project laptop, use its installed environment instead:
 cd /mnt/e/big_data
 source ~/.venvs/harbortrace/bin/activate
 export PYTHONPATH="$PWD/src"
-python scripts/week05_ingestion.py
+python scripts/ingestion_check.py
 ```
 
-The committed [input](../tests/fixtures/week05_ingestion.json) is explicitly synthetic: a fictional square port and fourteen raw-shaped observations. The command creates a small source Parquet and GeoJSON (geographic JSON) boundary under a new `data/week05/fixture-<timestamp>/` directory. It needs no source download, Hadoop service, message broker or database. It does not alter earlier results.
+The committed [input](../../tests/fixtures/ingestion_source.json) is explicitly synthetic: a fictional square port and fourteen raw-shaped observations. The command creates a small source Parquet and GeoJSON (geographic JSON) boundary under a new `data/week05/fixture-<timestamp>/` directory. It needs no source download, Hadoop service, message broker or database. It does not alter earlier results.
 
 Expected accounting:
 
@@ -61,7 +61,7 @@ PYTHONPATH=src python -m pytest tests/unit/test_reference.py -q
 If the existing official snapshots are already present locally:
 
 ```bash
-PYTHONPATH=src python scripts/week05_ingestion.py --real-pilot
+PYTHONPATH=src python scripts/ingestion_check.py --real-pilot
 ```
 
 This validates the reviewed source/boundary hashes, prepares a new isolated result directory and processes the complete one-day source. It verifies 7,293,408 input rows, 235,713 regional normalized observations, seven duplicates and 7,057,688 outside-region rows, followed by 370 reconstructed visits: 271 confirmed by the rules and 99 candidates. The source file contains 227,181,435 bytes. Those are one-day figures, separate from the additional fourteen-day local experiment.
@@ -69,7 +69,7 @@ This validates the reviewed source/boundary hashes, prepares a new isolated resu
 To explicitly acquire missing official snapshots before processing:
 
 ```bash
-PYTHONPATH=src python scripts/week05_ingestion.py --download-pilot
+PYTHONPATH=src python scripts/ingestion_check.py --download-pilot
 ```
 
 The download path preserves source bytes, checks lengths/checksums, retries transient failures and supports resuming a partial download. Existing matching snapshots are reused. The program applies download/disk limits and rejects a pilot differing from the reviewed hashes; updated provider data needs an explicit review rather than silently changing expected results. The real modes take longer than the fixture and retain their new output directories.

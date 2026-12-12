@@ -26,7 +26,7 @@ The validator covers identity, UTC times, nullable uncertainty bounds, censoring
 The artifact validator also compares the file hash, counts, status totals, rule version, and duplicate identities.
 A completed batch artifact contains visit records and a manifest.
 
-The analytics design for week 6 remains in the [component guide](serving_analytics_guide.md#analytics-design-week-6-definition).
+The analytics design for week 6 remains in the [component guide](../serving_analytics_guide.md#analytics-design-week-6-definition).
 It specifies port features, sample thresholds, and evaluation methods.
 The clustering threshold requires ten ports with twenty complete reconciled visits each.
 These two-port fixtures cannot support that evaluation.
@@ -42,7 +42,7 @@ From the repository root, prepare the Python environment:
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-serving.txt
+python -m pip install -r requirements.txt
 PYTHONPATH=src python scripts/make_serving_fixtures.py --check
 ```
 
@@ -81,7 +81,7 @@ env -u PYTHONPATH PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
 This command removes inherited Python paths and disables automatic pytest plugins for that process.
 The observed machine required this isolation because its shell loaded ROS plugins.
 
-For the full suite, install `requirements-engine.txt` in the same Python environment.
+For the full suite, install `requirements.txt` in the same Python environment.
 Set `JAVA_HOME` to the directory of your installed Java 17 runtime.
 Keep the temporary MongoDB server running until this command finishes:
 

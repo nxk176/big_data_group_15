@@ -27,7 +27,7 @@ from harbortrace.streaming import (KAFKA_PACKAGE, STATE_STORES, iter_updates, re
 from harbortrace.visits import Rules, reconstruct
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests/fixtures/canonical/week06_replay.jsonl"
+FIXTURE = ROOT / "tests/fixtures/canonical/replay.jsonl"
 END_FIELDS = {"quality_flags", "maximum_gap_seconds"}
 # Fields that observations after the watermark can change. Entry fields, identity and rule version are not here.
 LATER_FIELDS = {"last_inside", "possible_exit_after", "possible_exit_by", "right_censored", "observation_count",

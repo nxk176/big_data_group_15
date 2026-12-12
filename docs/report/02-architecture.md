@@ -68,7 +68,7 @@ The stream is about 8.7 times more expensive for history. The late-arrival exper
 
 ## 2.3 Data flow
 
-Every boundary is a versioned contract (`1.0`, [data contracts](../week03_contracts.md)). Its producer validates it before writing, and its consumer validates it again before use.
+Every boundary is a versioned contract (`1.0`, [data contracts](../history/week03_contracts.md)). Its producer validates it before writing, and its consumer validates it again before use.
 
 | Step | Producer → consumer | Format | Guarantee at the boundary |
 |---|---|---|---|

@@ -14,21 +14,21 @@ This component prepares source data, publishes canonical observations (normalize
 | Boundary fixtures | `tests/fixtures/canonical/` |
 | Checks | `tests/unit/test_replay.py`, `test_hdfs.py`, `test_kafka_replay.py`, `test_spatial_index.py`, `test_spark_prepare.py` |
 
-To bring up HDFS and Kafka on an empty machine, follow the [quickstart](services_quickstart.md). Install with `python -m pip install -r requirements-data.txt` (the week-five preparation stack plus numpy and the `confluent-kafka` client).
+To bring up HDFS and Kafka on an empty machine, follow the [quickstart](services_quickstart.md). Install with `python -m pip install -r requirements.txt` (the week-five preparation stack plus numpy and the `confluent-kafka` client).
 
 ## Week 6: boundary fixtures and verified HDFS readback
 
 ### Canonical and replay fixtures for the engine
 
-`tests/fixtures/canonical/` contains **synthetic** boundary examples prepared by the real week-five preparation path from `tests/fixtures/week05_ingestion.json`:
+`tests/fixtures/canonical/` contains **synthetic** boundary examples prepared by the real week-five preparation path from `tests/fixtures/ingestion_source.json`:
 
 | File | Content |
 |---|---|
-| `week06_canonical.jsonl` | 7 canonical observations, one JSON object per line, sorted keys, ordered by `mmsi`, `event_time`. Each line loads with `Observation.from_json`. |
-| `week06_replay.jsonl` | 8 replay messages: the 7 observations in event-time order plus one seeded producer-retry copy (`copy_index` 1). |
-| `week06_manifest.json` | Origin fixture hash, file SHA-256 (Secure Hash Algorithm, 256-bit) values, source row accounting (14 = 7 canonical + 3 invalid + 1 duplicate + 2 conflicting + 1 outside region) and replay accounting. |
+| `canonical.jsonl` | 7 canonical observations, one JSON object per line, sorted keys, ordered by `mmsi`, `event_time`. Each line loads with `Observation.from_json`. |
+| `replay.jsonl` | 8 replay messages: the 7 observations in event-time order plus one seeded producer-retry copy (`copy_index` 1). |
+| `manifest.json` | Origin fixture hash, file SHA-256 (Secure Hash Algorithm, 256-bit) values, source row accounting (14 = 7 canonical + 3 invalid + 1 duplicate + 2 conflicting + 1 outside region) and replay accounting. |
 
-A replay message carries every canonical field plus `contract_version`, `replay_run_id`, `copy_index`, `ingested_at` and `replay_id = SHA256(run ID, source record ID, copy index)`, as defined in the [data contracts](week03_contracts.md). The Kafka key is `mmsi`, so one vessel's messages share a partition and keep their order. A copy has a new `replay_id` but the same `source_record_id` and `logical_id`: it is a transport retry, not new vessel activity. `harbortrace.replay.validate_message` rejects missing fields, another contract version, naive times or a `replay_id` that does not match its identity; `account` returns the sent/distinct counts that the Kafka diagnostic consumer will compare in week 7.
+A replay message carries every canonical field plus `contract_version`, `replay_run_id`, `copy_index`, `ingested_at` and `replay_id = SHA256(run ID, source record ID, copy index)`, as defined in the [data contracts](history/week03_contracts.md). The Kafka key is `mmsi`, so one vessel's messages share a partition and keep their order. A copy has a new `replay_id` but the same `source_record_id` and `logical_id`: it is a transport retry, not new vessel activity. `harbortrace.replay.validate_message` rejects missing fields, another contract version, naive times or a `replay_id` that does not match its identity; `account` returns the sent/distinct counts that the Kafka diagnostic consumer will compare in week 7.
 
 Regenerate, or check that the committed files still match a fresh preparation:
 
@@ -81,7 +81,7 @@ The dataset is content-addressed: rerunning with identical Parquet reuses the st
 Run on 2 November 2026 on macOS 26.5 (Apple silicon) with Python 3.12.16, OpenJDK 17.0.21, Hadoop 3.5.0 (one NameNode, one DataNode) and PySpark 3.5.7:
 
 ```text
-HDFS smoke passed: live_datanodes=1 bytes=110 sha256=e06fb5d61ce57e0a6889afc5ff74ad478835d0bab292191e7ef0a221605d440d path=hdfs://127.0.0.1:9000/harbortrace/week02/hdfs_week02.txt
+HDFS smoke passed: live_datanodes=1 bytes=110 sha256=e06fb5d61ce57e0a6889afc5ff74ad478835d0bab292191e7ef0a221605d440d path=hdfs://127.0.0.1:9000/harbortrace/smoke/hdfs_smoke.txt
 ```
 
 | Check | First run | Second run |
@@ -96,7 +96,7 @@ HDFS smoke passed: live_datanodes=1 bytes=110 sha256=e06fb5d61ce57e0a6889afc5ff7
 ### Limitations
 
 - One DataNode with `dfs.replication=1` on one laptop: this shows publication and readback, not block replication, placement across workers or recovery. Those are week 10–13 deliverables on actual worker machines.
-- The canonical input here is synthetic. The real one-day pilot can be published with `--canonical`, but its source files are not in Git and must be acquired as described in the [week-five guide](week05_ingestion.md).
+- The canonical input here is synthetic. The real one-day pilot can be published with `--canonical`, but its source files are not in Git and must be acquired as described in the [week-five guide](history/week05_ingestion.md).
 - Preparation is still single-process PyArrow/Shapely code, not a distributed Spark job.
 
 ## Week of 12 November: Kafka replay with sent/received accounting
@@ -150,7 +150,7 @@ The real publish took 3.4 s of sending (about 69,000 messages/s) and 6.1 s for t
 
 **Integration with the processing engine.** The streaming engine read the same topic (`engine_stream.py --source kafka:<topic> --max-per-trigger 5000`) in 49 microbatches: 235,713 accepted, 500 duplicates, 0 late or invalid, 370 provisional visits. Compared with the batch artifact of the same canonical file (370 visits; 271 reconciled, 99 candidate): 235 identical, 121 where batch includes observations after the final watermark, 3 exits confirmed after it, 11 differing only in end flag or gap, **0 unexplained**. These are the figures the engine guide reports for its own Kafka run.
 
-**Source snapshot finding.** The AIS file downloaded on 15 November matches the pinned SHA-256, but the freshly downloaded USACE boundary GeoJSON does not (`81d652e9…` instead of `3419b3ba…`), although it reports the same 370 features, the same provider edit date (July 2025) and the same 8.89% repair of port 4120. `week05_ingestion.py --download-pilot` therefore refuses it, as designed. Preparing the day with it reproduces every pinned count (7,293,408 source rows; 235,713 canonical; 7 duplicates; 7,057,688 outside the region), both rows of `tests/fixtures/real_ais_excerpt.jsonl` field for field, and the 370 batch visits above. The difference is most likely serialization by the provider service; the pinned hash was not changed and needs a joint review.
+**Source snapshot finding.** The AIS file downloaded on 15 November matches the pinned SHA-256, but the freshly downloaded USACE boundary GeoJSON does not (`81d652e9…` instead of `3419b3ba…`), although it reports the same 370 features, the same provider edit date (July 2025) and the same 8.89% repair of port 4120. `ingestion_check.py --download-pilot` therefore refuses it, as designed. Preparing the day with it reproduces every pinned count (7,293,408 source rows; 235,713 canonical; 7 duplicates; 7,057,688 outside the region), both rows of `tests/fixtures/real_ais_excerpt.jsonl` field for field, and the 370 batch visits above. The difference is most likely serialization by the provider service; the pinned hash was not changed and needs a joint review.
 
 **Spark bucket input, 23 November.** The 1 January two-port canonical data was written as 48 `bucket=*/part-*.txt` directories by `engine_experiments.py replay-spark` from `main` and published with `kafka-publish --input <directory>`: 235,713 sent, delivered and received, equal digest, and 91,829 per-vessel event-time regressions both in the input and in the topic (lines inside each bucket are unsorted). PASS.
 

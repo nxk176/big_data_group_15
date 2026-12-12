@@ -6,10 +6,10 @@ Repository: <https://github.com/nxk176/big_data_group_15>. It holds about 10,900
 
 | Component | Main modules | Entry scripts | Guide |
 |---|---|---|---|
-| Data and infrastructure | `ingest.py`, `quality.py`, `spatial.py`, `spark_prepare.py`, `replay.py`, `kafka_replay.py`, `hdfs.py` | `scripts/data_storage.py`, `scripts/week05_ingestion.py` | [data and infrastructure](../data_infrastructure.md), [services quickstart](../services_quickstart.md) |
+| Data and infrastructure | `ingest.py`, `quality.py`, `spatial.py`, `spark_prepare.py`, `replay.py`, `kafka_replay.py`, `hdfs.py` | `scripts/data_storage.py`, `scripts/ingestion_check.py` | [data and infrastructure](../data_infrastructure.md), [services quickstart](../services_quickstart.md) |
 | Processing engine | `visits.py`, `engine.py`, `stream_state.py`, `streaming.py`, `monitoring.py` | `scripts/engine_batch.py`, `engine_stream.py`, `engine_experiments.py`, `engine_monitor.py` | [processing engine](../processing_engine.md) |
 | Serving and analytics | `serving.py`, `update_import.py`, `analytics.py`, `dashboard/app.py` | `scripts/serving_import.py`, `serve_dashboard.py`, `analytics_run.py` | [serving and analytics](../serving_analytics_guide.md), [evidence](../serving_evidence.md) |
-| Shared contracts | `contracts.py`, `config.py` | – | [data contracts](../week03_contracts.md), [visit decision table](../visit_decision_table.md) |
+| Shared contracts | `contracts.py`, `config.py` | – | [data contracts](../history/week03_contracts.md), [visit decision table](../visit_decision_table.md) |
 | Deployment | `deploy/native/` (HDFS and Kafka scripts), `deploy/k3s/` (install, manifests, `spark-submit.sh`) | `scripts/demo_end_to_end.sh` | [k3s deployment](../deploy_k3s.md) |
 
 **Tests.** There are 26 test modules: unit tests per component and integration tests against a real MongoDB server. Fixtures are labelled synthetic cases plus a committed real AIS excerpt. On 12 December 2026, on the code of this report, `PYTHONPATH=src:. python -m pytest -q` gave **298 passed, 32 skipped, 0 failed** (330 collected). The 32 skipped tests need a running MongoDB, HDFS or Kafka service and are run separately against those services ([Lesson 9](lesson-data-quality-testing.md)).

@@ -14,10 +14,10 @@ import pyarrow.parquet as pq
 from harbortrace.config import Config
 from harbortrace.ingest import atomic_json, download_ais, download_boundaries, prepare, sha256_file
 from harbortrace.spark_core import reconstruct_frame, spark_session
-from week04_checkpoint import print_table, visit_cells
+from visit_fixture_check import print_table, visit_cells
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests/fixtures/week05_ingestion.json"
+FIXTURE = ROOT / "tests/fixtures/ingestion_source.json"
 PILOT_SOURCE_SHA = "3124557f70bb216e3a4d5817cf019368a6ca47d86aec8d3d2aa8c8e6d1e92560"
 PILOT_BOUNDARY_SHA = "3419b3badc0e5d5f31ccbe784e1476be60bdff4182edb06090f5401185bbc779"
 

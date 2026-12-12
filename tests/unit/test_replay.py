@@ -12,11 +12,11 @@ CANONICAL_DIR = FIXTURES / "canonical"
 
 
 def canonical_rows():
-    return [json.loads(line) for line in (CANONICAL_DIR / "week06_canonical.jsonl").read_text().splitlines()]
+    return [json.loads(line) for line in (CANONICAL_DIR / "canonical.jsonl").read_text().splitlines()]
 
 
 def test_committed_fixtures_match_manifest():
-    manifest = json.loads((CANONICAL_DIR / "week06_manifest.json").read_text())
+    manifest = json.loads((CANONICAL_DIR / "manifest.json").read_text())
     assert manifest["kind"] == "synthetic"
     for part in ("canonical", "replay"):
         data = (CANONICAL_DIR / manifest[part]["path"]).read_bytes()
@@ -31,8 +31,8 @@ def test_committed_fixtures_match_manifest():
 
 
 def test_committed_replay_messages_validate_and_reconcile():
-    manifest = json.loads((CANONICAL_DIR / "week06_manifest.json").read_text())
-    messages = [json.loads(line) for line in (CANONICAL_DIR / "week06_replay.jsonl").read_text().splitlines()]
+    manifest = json.loads((CANONICAL_DIR / "manifest.json").read_text())
+    messages = [json.loads(line) for line in (CANONICAL_DIR / "replay.jsonl").read_text().splitlines()]
     assert account(messages) == manifest["replay"]["accounting"]
     assert {m["source_record_id"] for m in messages} == {r["source_record_id"] for r in canonical_rows()}
 
