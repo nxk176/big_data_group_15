@@ -31,7 +31,7 @@ The input grew from one day and two ports (235,713 observations) to fourteen day
 **Memory management.**
 
 - The output schema is declared, so Spark does not infer it.
-- The result is `persist()`ed once, because it is used both for the count checks and for the ordered write; it is unpersisted afterwards.
+- The result is `persist()`ed once, because it is used both for the count checks and for the ordered write. It is unpersisted afterwards.
 - `visits.VesselTracker` keeps a machine only for ports where the vessel has an open visit. The work per observation no longer grows with the number of ports. It equals one machine per port on 40 random seven-port tracks, and the two-port artifacts keep their SHA-256.
 - The driver gets 3 GB, and Spark's shuffle directory (`SPARK_LOCAL_DIRS`) sits on a separate drive with free space.
 
@@ -41,7 +41,7 @@ The input grew from one day and two ports (235,713 observations) to fourteen day
 - The artifact directory gets its final name only after the manifest is written, so a failed run leaves nothing.
 - The package reaches executors through `addPyFile`, so workers need no checkout.
 
-**Partition tuning.** Partitioning by `mmsi` keeps a vessel inside one task. At 14-day scale with 4 partitions, each partition held 24.10 to 25.19 million rows: the largest was 1.021 times the mean. The busiest vessel held 0.08% of a mean partition. Skew is therefore not a problem for this key, and the partition count can follow the core count.
+**Partition tuning.** Partitioning by `mmsi` keeps a vessel inside one task. At 14-day scale with 4 partitions, each partition held 24.10 to 25.19 million rows, so the largest was 1.021 times the mean. The busiest vessel held 0.08% of a mean partition. Skew is therefore not a problem for this key, and the partition count can follow the core count.
 
 **Cost-based optimization.** The plan is an `AdaptiveSparkPlan`, so Adaptive Query Execution (AQE) is on. AQE does not merge the shuffle partitions, because the repartition has an explicit count (`REPARTITION_BY_NUM`). We chose this so that the partition count is a controlled, recorded parameter. Spark's statistics-based cost-based optimizer (`spark.sql.cbo.enabled`) chooses join orders and join strategies. The engine plan has no join, so the optimizer has nothing to decide here and we did not enable it. The join-strategy experiments (broadcast against sort-merge, with saved plans) belong to the analytics component and are reported there.
 

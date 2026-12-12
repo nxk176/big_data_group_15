@@ -28,7 +28,7 @@ The difficulty was data. With two ports, Los Angeles and Long Beach, a clusterin
 
 ## Final Solution
 
-**Fourteen days, every port.** The final run used the 14-day all-port batch: 276,691 visits from 98,683,129 observations of 17,482 vessels. It ran on Spark 3.5.7, `local[2]`, with a 1 GB driver heap. It took 108.6 s in total: MLlib 28.6 s, joins 12.6 s, graph 12.1 s, statistics 11.7 s.
+**Fourteen days, every port.** The final run used the 14-day all-port batch: 276,691 visits from 98,683,129 observations of 17,482 vessels. It ran on Spark 3.5.7, `local[2]`, with a 1 GB driver heap. It took 108.6 s in total (MLlib 28.6 s, joins 12.6 s, graph 12.1 s, statistics 11.7 s).
 
 **MLlib KMeans on port profiles.**
 
@@ -56,7 +56,7 @@ The clusters describe port profiles in these fourteen days: short-stay ports, lo
 - Vertices are ports and edges are consecutive visits of one vessel: 247 ports, 1,570 directed port pairs, 259,209 consecutive visit pairs.
 - 76% of the pairs return to the same port, mostly repeated observations of vessels that stay.
 - The busiest cross-port pair (port 2398 → 2393) had 2,207 transitions.
-- Strongly connected components: 26; one holds 220 ports and 6 ports are isolated.
+- There are 26 strongly connected components. One holds 220 ports, and 6 ports are isolated.
 - PageRank, unweighted (one edge per port pair), ranks port 2417 highest.
 - The edge and component counts were checked independently by a Python tally and a two-pass depth-first traversal.
 
@@ -77,7 +77,7 @@ Broadcasting the two small tables removes both shuffles and is about 3.5 times f
 - A Python UDF that buckets visit durations.
 - JVM custom aggregates for censored share and median absolute deviation.
 - Descriptive statistics: quantiles, skewness, correlation.
-- A daily arrival series with a seven-day trailing baseline: a day is flagged when |z| ≥ 2 after seven prior days with positive variation.
+- A daily arrival series with a seven-day trailing baseline. A day is flagged when |z| ≥ 2 after seven prior days with positive variation.
 
 ## Key Takeaways
 

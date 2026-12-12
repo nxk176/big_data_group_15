@@ -2,7 +2,7 @@
 
 ## 1.1 Selected problem
 
-The question is **which vessels were in which port area, from when to when**. Port operators, shipping analysts and researchers use such visit records to see how long ships stay, how busy each port is by hour, and how vessels move between ports. Commercial port-call data is paid and closed; HarborTrace builds the same kind of record from open data and says how certain each one is. HarborTrace answers it from a public source, AIS (Automatic Identification System): ships broadcast their position, speed and identity (MMSI, the Maritime Mobile Service Identity) every few seconds to minutes. NOAA publishes the US coastal AIS positions as one file per day.
+The question is **which vessels were in which port area, and from when to when**. Port operators, shipping analysts and researchers use such visit records to see how long ships stay, how busy each port is by hour, and how vessels move between ports. Commercial port-call data is paid and closed. HarborTrace builds the same kind of record from open data and states how certain each record is. Its source is AIS (Automatic Identification System), through which ships broadcast their position, speed and identity (MMSI, the Maritime Mobile Service Identity) every few seconds to minutes. NOAA publishes the US coastal AIS positions as one file per day.
 
 HarborTrace reconstructs **observed port visits** from these positions and the USACE port-area polygons. A visit is a period during which a vessel's positions show it inside one port area. It carries:
 
@@ -16,12 +16,12 @@ The rules, from the [visit decision table](../visit_decision_table.md), are:
 - exit is confirmed by an observation outside at least 10 minutes after the first one outside;
 - a gap of more than 30 minutes between two observations breaks continuity.
 
-The system answers two needs, which is why it has two paths:
+Two needs shape the design, and each is served by its own path:
 
 - **History.** For any past period, the authoritative and repeatable set of visits. The **batch** path computes it from the complete stored data.
 - **Freshness.** While data arrives, a provisional view that is at most minutes behind. The **streaming** path computes it, and the batch path corrects it later.
 
-Observed presence in a port polygon is not proof of berth occupancy, cargo handling or a commercial port call. The reports and the dashboard say "observed visit".
+Observed presence in a port polygon is not proof of berth occupancy, cargo handling or a commercial port call, which is why the reports and the dashboard use the term "observed visit".
 
 ## 1.2 Suitability for big data
 
@@ -32,7 +32,7 @@ Observed presence in a port polygon is not proof of berth occupancy, cargo handl
 | **Variety** | Point positions (time, coordinates, speed, identity) and polygon geometry (370 port areas, two of them invalid as published) | A spatial join between points and polygons before any time logic |
 | **Veracity** | Duplicate positions (3,036 in 15 days), conflicting positions for one vessel at one instant (530), invalid rows, coverage gaps (no observation at all on 12 January 2024 10:30–11:00 UTC), out-of-order and resent messages in the stream | Validation, quarantine with reasons, stable identities, watermarks, and a correcting batch layer |
 
-A single process does not scale to this:
+A single process cannot keep up with data of this size:
 
 - The per-point polygon test for every port costs 33.9 s for 21,141 points, which is hours per day. The vectorized spatial index takes 0.20 s.
 - Single-process preparation of one day and two ports takes 268 s. The Spark job takes 26.5 s.

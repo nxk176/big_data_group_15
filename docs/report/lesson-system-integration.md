@@ -31,7 +31,7 @@ Bringing the components together (on the laptop between 15 and 23 November, then
 
 ## Final Solution
 
-**Service discovery.** Inside the cluster, Kubernetes DNS names: `mongodb.harbortrace.svc.cluster.local:27017`, `kafka.harbortrace.svc.cluster.local:9092`, and a headless service per Spark driver that executors use. For programs on the node, fixed node ports (`127.0.0.1:30017` MongoDB, `:30092` Kafka, `:30050` dashboard). Kafka advertises two listeners, because a client connects to whatever address the broker advertises: `INTERNAL` for pods and `EXTERNAL` for the node. Spark pods use `hostNetwork` with `ClusterFirstWithHostNet`, so they reach the native HDFS at `127.0.0.1:9000` and still resolve cluster names. Credentials reach pods through a Secret; humans load them from `data/k3s/credentials.env`.
+**Service discovery.** Inside the cluster, Kubernetes DNS names: `mongodb.harbortrace.svc.cluster.local:27017`, `kafka.harbortrace.svc.cluster.local:9092`, and a headless service per Spark driver that executors use. Programs on the node use fixed node ports (`127.0.0.1:30017` MongoDB, `:30092` Kafka, `:30050` dashboard). Kafka advertises two listeners, because a client connects to whatever address the broker advertises: `INTERNAL` for pods and `EXTERNAL` for the node. Spark pods use `hostNetwork` with `ClusterFirstWithHostNet`, so they reach the native HDFS at `127.0.0.1:9000` and still resolve cluster names. Credentials reach pods through a Secret, and operators load them from `data/k3s/credentials.env`.
 
 **Error handling.** Every boundary validates and reports instead of guessing:
 
@@ -39,9 +39,9 @@ Bringing the components together (on the laptop between 15 and 23 November, then
 - datasets and artifacts are published by rename only when complete, and existing outputs are never overwritten, so a crash leaves nothing that looks valid;
 - retries with backoff where failures are transient: HTTP downloads (5 retries, resumable), Kafka sends (idempotent producer, so a retry cannot duplicate), Kafka metadata after topic creation; streaming updates carry receipts, so reapplying 49 batches applied 0 updates twice.
 
-**Circuit breaking.** There is no circuit-breaker library. Its two effects are obtained by other means: callers fail fast with bounded timeouts (MongoDB server selection 5 s, Kafka verification without progress 60 s, HDFS safe-mode wait 40 s), and Kubernetes readiness probes (`/healthz` for the dashboard, `ping` for MongoDB, a TCP check for Kafka) take a failing pod out of its service, so traffic stops reaching it until it recovers. A real breaker that stops retrying a dependency for a cool-down period is future work.
+**Circuit breaking.** There is no circuit-breaker library, but its two effects are obtained by other means. Callers fail fast with bounded timeouts (MongoDB server selection 5 s, Kafka verification without progress 60 s, HDFS safe-mode wait 40 s). Kubernetes readiness probes (`/healthz` for the dashboard, `ping` for MongoDB, a TCP check for Kafka) take a failing pod out of its service, so traffic stops reaching it until it recovers. A real breaker that stops retrying a dependency for a cool-down period is future work.
 
-**Load balancing.** Kafka spreads replay messages over 4 partitions by MMSI with the Java-compatible murmur2 partitioner, which keeps each vessel's order and its partition across producers: 54,961 / 67,039 / 49,315 / 64,898 messages (largest/smallest 1.36). Spark spreads tasks over two executor pods; the engine repartitions by MMSI. Kubernetes services would balance over replicas, but every service runs one replica here, so this is untested.
+**Load balancing.** Kafka spreads replay messages over 4 partitions by MMSI with the Java-compatible murmur2 partitioner, which keeps each vessel's order and its partition across producers: 54,961 / 67,039 / 49,315 / 64,898 messages (largest/smallest 1.36). Spark spreads tasks over two executor pods, and the engine repartitions by MMSI. Kubernetes services would balance over replicas, but every service runs one replica here, so this is untested.
 
 **Result.** On k3s, from an empty node: NOAA day → Spark preparation pods → HDFS (2 replicas) → engine batch pods (370 visits, same SHA-256 as locally) → MongoDB (writer user) → dashboard (reader user); replay → Kafka on k3s (236,213 sent = received) → streaming pods (370 provisional visits, 0 unexplained differences from batch) → 6,273 updates in MongoDB.
 
@@ -49,6 +49,6 @@ Bringing the components together (on the laptop between 15 and 23 November, then
 
 - Most integration defects were environmental, not algorithmic: networks, paths, users, classpaths. Each was visible only when the components ran together, which is why the end-to-end run came days before the demo.
 - Discovery is about the address a component *advertises*, not only where it listens (Kafka listeners, Spark driver service, HDFS DataNodes registering as `127.0.0.1`).
-- Fail loudly with a reason at every boundary; an explicit `FAIL: received 7 of 8 delivered messages` is worth more than a silent partial result.
+- Fail loudly with a reason at every boundary. An explicit `FAIL: received 7 of 8 delivered messages` is worth more than a silent partial result.
 - Idempotent operations (replay IDs, idempotent producer, update receipts, immutable outputs) turn retries from a risk into a recovery mechanism.
-- Limits: single node; no circuit-breaker implementation; load balancing across service replicas was not exercised.
+- Limits: the integration ran on a single node, no circuit breaker was implemented, and load balancing across service replicas was not exercised.

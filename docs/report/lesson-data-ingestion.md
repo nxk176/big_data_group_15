@@ -28,7 +28,7 @@ Two delivery paths are needed: files for batch (fourteen days are about 106 mill
 
 ## Final Solution
 
-**Batch: `spark_prepare.prepare_spark`.** Spark reads the source with its file name and row index (`_metadata.file_name`, `_metadata.row_index`, equal to the PyArrow ordinal), so identities match the reference exactly. Rows are validated by the same `quality.canonicalize` inside `mapInArrow` batches. Ports come from `spatial.PortIndex`: STRtree candidates, then `covers` with prepared polygons and a vectorized boundary distance; it equals the per-point rule on every sampled point and is 170 times faster for all ports (0.20 s against 33.9 s). Duplicate and conflict groups (`mmsi`, `event_time`) are resolved with window functions, keeping the minimum `(source_file, source_row)`. Intermediate results are staged as Parquet next to the output instead of cached. The output is `day=YYYY-MM-DD` Parquet partitions, a quarantine with reasons and a manifest with source hashes and row accounting, published by rename and never overwritten.
+**Batch: `spark_prepare.prepare_spark`.** Spark reads the source with its file name and row index (`_metadata.file_name`, `_metadata.row_index`, equal to the PyArrow ordinal), so identities match the reference exactly. Rows are validated by the same `quality.canonicalize` inside `mapInArrow` batches. Ports come from `spatial.PortIndex`, which takes STRtree candidates and then applies `covers` with prepared polygons and a vectorized boundary distance. It equals the per-point rule on every sampled point and is 170 times faster for all ports (0.20 s against 33.9 s). Duplicate and conflict groups (`mmsi`, `event_time`) are resolved with window functions, keeping the minimum `(source_file, source_row)`. Intermediate results are staged as Parquet next to the output instead of cached. The output consists of `day=YYYY-MM-DD` Parquet partitions, a quarantine with reasons and a manifest with source hashes and row accounting. It is published by rename and never overwritten.
 
 | Run | Source rows | Canonical rows | Time | Check |
 |---|---:|---:|---:|---|
@@ -47,9 +47,9 @@ Two delivery paths are needed: files for batch (fourteen days are about 106 mill
 | Stations that are not ships (MMSI prefix 99 aid to navigation, 97x distress beacon, 98x, 8x, invalid country code) | 20 of 20,487 visits (0.1%) | Kept; NOAA already removes most of them before publication |
 | Short entries at a boundary | 3,735 `candidate` visits; 2,267 visits flagged `short_excursion_or_boundary_jitter` (2,140 reconciled, 127 candidates) | Candidates are kept but not confirmed, and the dashboard and analytics count only `reconciled` visits by default. The flag marks a short excursion; most flagged visits are confirmed by a longer stay |
 
-On the two core ports none of these occurs except short entries: 63 jumps, one spike outside any port, every visit from a ship MMSI.
+On the two core ports, none of these problems occurs apart from short entries: 63 jumps, one spike outside any port, and every visit comes from a ship MMSI.
 
-**Cleaning decisions and the alternatives we rejected.** Every rule changes a count in the result, so each one was chosen against the alternatives below. The principle: correct nothing by guessing; keep what is valid but unusual, with a flag; reject only what is certainly wrong, with a reason.
+**Cleaning decisions and the alternatives we rejected.** Every rule changes a count in the result, so each one was chosen against the alternatives below. The principle is to correct nothing by guessing. What is valid but unusual is kept with a flag, and only what is certainly wrong is rejected, with a reason.
 
 | Problem in AIS data | Alternatives considered | Decision | Why |
 |---|---|---|---|
@@ -64,11 +64,11 @@ On the two core ports none of these occurs except short entries: 63 jumps, one s
 | Messages out of order | Process in arrival order | Batch sorts per vessel by event time; streaming waits up to the watermark | Arrival order belongs to the network, not to the vessel |
 | One MMSI used by two transmitters | Split by plausible speed; drop the MMSI | Not solved: measured (1.0% of visits) and reported as a limitation | Splitting needs a track-association step we did not build and verify |
 
-**Fifteen named scenarios.** `src/harbortrace/scenarios.py` holds one small case per row of the table above (and a clean reference): a few raw rows around a fictional port, the problem, the alternatives, the decision and the expected outcome. Each case runs through the production functions (`quality.canonicalize`, the region check, `spatial.assign`, `quality.classify_same_time`, `visits.VesselTracker`) and is a unit test (`tests/unit/test_scenarios.py`, 15 of 15 pass). `python scripts/dirty_scenarios.py` prints them in the terminal, and the dashboard's **Data quality lab** (`/quality`) shows each case with a map, the fate of every row, the row accounting and the resulting visits; a slider changes the 10-minute confirmation rule and reruns the case.
+**Fifteen named scenarios.** `src/harbortrace/scenarios.py` holds one small case per row of the table above (and a clean reference): a few raw rows around a fictional port, the problem, the alternatives, the decision and the expected outcome. Each case runs through the production functions (`quality.canonicalize`, the region check, `spatial.assign`, `quality.classify_same_time`, `visits.VesselTracker`) and is a unit test (`tests/unit/test_scenarios.py`, 15 of 15 pass). `python scripts/dirty_scenarios.py` prints them in the terminal, and the dashboard's **Data quality lab** (`/quality`) shows each case with a map, the fate of every row, the row accounting and the resulting visits. A slider changes the 10-minute confirmation rule and reruns the case.
 
-**Streaming: replay into Kafka.** `replay_id = SHA256(run, source record, copy index)` marks transport retries without inventing vessel activity. The publisher streams any replay files line by line (including Spark bucket directories, in time order), keys by MMSI and uses an idempotent `acks=all` producer. Real day: 236,213 messages (500 seeded retry copies) at about 69,000 messages/s, every one delivered and read back.
+**Streaming: replay into Kafka.** `replay_id = SHA256(run, source record, copy index)` marks transport retries without inventing vessel activity. The publisher streams any replay files line by line (including Spark bucket directories, in time order), keys by MMSI and uses an idempotent `acks=all` producer. On a real day, 236,213 messages (500 seeded retry copies) were published at about 69,000 messages/s, and every one was delivered and read back.
 
-**Provenance.** Source snapshots are pinned by SHA-256. A fresh download of the USACE layer on 15 November had different bytes (`81d652e9…` instead of `3419b3ba…`); the pipeline refused it, and only after it reproduced every pinned count was it documented, without changing the pinned hash.
+**Provenance.** Source snapshots are pinned by SHA-256. A fresh download of the USACE layer on 15 November had different bytes (`81d652e9…` instead of `3419b3ba…`). The pipeline refused it. The new file was documented only after it reproduced every pinned count, and the pinned hash was left unchanged.
 
 **Versioning.** Every input and output carries a version that a rerun can be checked against:
 
@@ -83,8 +83,8 @@ A changed source, rule or code version is therefore a new dataset that can be co
 
 - Keep a slow, simple reference implementation and compare the fast one row for row. The vectorized assignment, the Spark preparation and the duplicate rule were all accepted on equality, and the duplicate bug was found by such a comparison.
 - Identity design decides what deduplication can do: a row number is unique only within its file.
-- Caching is not free at scale; staging to files trades a little disk I/O for bounded memory (6.7 h failure → 21 min).
+- Caching is not free at scale. Staging to files trades a little disk I/O for bounded memory, and it turned a run that failed after 6.7 h into one of 21 min.
 - Account for every input row. A closing equation (here 106,206,861 = 105,953,905 + 3,036 + 530 + 249,390) catches silent loss immediately.
-- Pin and verify sources by hash; a provider can change bytes without changing content, and that must be a reviewed decision, not a silent one.
+- Pin and verify sources by hash. A provider can change the bytes without changing the content, and accepting such a file must be a reviewed decision, not a silent one.
 - Measure what passes validation, not only what it rejects. Row checks cannot see a vessel that seems to be in two places at once; a sequence check found 29 MMSIs with this pattern (suspected, not proven, shared identities). The next step would be to split an MMSI into tracks by plausible speed before reconstruction.
 - Limits: the all-port output is checked by accounting and sampling, not row for row (the reference is too slow); replay generation still holds one day in memory.

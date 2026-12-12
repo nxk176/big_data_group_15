@@ -61,7 +61,7 @@ Tested on the deployment, the reader got code 13 (unauthorized) for a row update
 
 - MongoDB, Kafka and the dashboard use plain connections (no TLS). Their node ports listen only on the node.
 - Kubernetes Secrets are base64-encoded, not encrypted at rest in default k3s.
-- Backup archives are compressed BSON with a mode-600 manifest, but not encrypted; they must be stored on encrypted storage.
+- Backup archives are compressed BSON with a mode-600 manifest, but they are not encrypted. They must be kept on encrypted storage.
 
 ## Key Takeaways
 
