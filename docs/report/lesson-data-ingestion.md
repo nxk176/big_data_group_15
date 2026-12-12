@@ -86,5 +86,5 @@ A changed source, rule or code version is therefore a new dataset that can be co
 - Caching is not free at scale; staging to files trades a little disk I/O for bounded memory (6.7 h failure → 21 min).
 - Account for every input row. A closing equation (here 106,206,861 = 105,953,905 + 3,036 + 530 + 249,390) catches silent loss immediately.
 - Pin and verify sources by hash; a provider can change bytes without changing content, and that must be a reviewed decision, not a silent one.
-- Measure what passes validation, not only what it rejects. Row checks cannot see a vessel that is in two places at once; a sequence check found 29 such MMSIs. The next step would be to split an MMSI into tracks by plausible speed before reconstruction.
+- Measure what passes validation, not only what it rejects. Row checks cannot see a vessel that seems to be in two places at once; a sequence check found 29 MMSIs with this pattern (suspected, not proven, shared identities). The next step would be to split an MMSI into tracks by plausible speed before reconstruction.
 - Limits: the all-port output is checked by accounting and sampling, not row for row (the reference is too slow); replay generation still holds one day in memory.

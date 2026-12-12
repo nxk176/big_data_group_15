@@ -63,4 +63,4 @@ The 14-day parity check found 17 visits that differ only in fields describing ne
 - **Work per record.** Keep state only where it is needed. One machine per port made the work grow with the boundary layer, and keeping only open visits removed that growth.
 - **Persist with care.** Persist only a result that is used more than once, and release it. The preparation job ran out of memory when it cached intermediate results at 15 days (see [Lesson 1](lesson-data-ingestion.md)).
 - **Read the physical plan before tuning.** With no join, the cost-based optimizer was irrelevant. AQE's partition coalescing was disabled by our own explicit count, and that was intended.
-- **Limits.** Every timing is from one laptop. The standalone master and k3s runs check the distributed code path, not speed-up across machines.
+- **Limits.** Every timing in this lesson is from one laptop (multi-machine runs are in [Lesson 8](lesson-scaling.md)). The standalone master and k3s runs check the distributed code path, not speed-up across machines.

@@ -37,7 +37,7 @@ Tested on the deployment, the reader got code 13 (unauthorized) for a row update
 
 **Least privilege elsewhere.**
 
-- The dashboard pod has no Kubernetes service-account token (`automountServiceAccountToken: false`). It mounts only its own code, read-only.
+- The dashboard pod mounts the token of its own service account, `dashboard`, which may only get and list nodes and list pods in the `harbortrace` namespace (read-only, for the `/cluster` page). It mounts only its own code, read-only.
 - MongoDB's readiness probe authenticates as the reader.
 - Spark jobs are submitted with a two-hour token of a service account limited to pods, services and config maps in the `harbortrace` namespace.
 
