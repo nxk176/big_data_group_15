@@ -248,11 +248,11 @@ Limits: the batch receipt hashes the whole directory, `emitted_at` included, so 
 
 ## Not yet done
 
-- No multi-machine run. `hdfs://` inputs and `--master submit` ran as Spark pods on single-node k3s ([k3s deployment](deploy_k3s.md)) and on a standalone master on the same laptop, never across machines.
-- Streaming was measured on replays at full speed. Loss of one executor during a microbatch, Kafka partition skew and a live-rate source are not measured. The late-arrival and crash experiments used the file source, not Kafka.
-- Skew was measured for one partition count at 14-day scale; the sweep over partition counts exists only for one day. Trigger interval is not studied.
-- Updates only grow a cohort; retention of old provisional visits after a batch generation covers them is not defined.
-- The default watermark delays the provisional view by 10 minutes. No measurement yet relates this delay to real late arrivals.
+- Batch jobs ran on [three machines](deploy_multinode.md#three-machines-12-december-2026). Streaming executors stayed on the main machine. We did not test executor loss during a streaming microbatch.
+- The [Kafka replay](data_infrastructure.md#observed-results-15-november-2026) sent 1.36 times as many messages to the busiest partition as to the least busy one. We did not measure how that imbalance affected streaming latency or throughput. The late-arrival and driver crash experiments used files.
+- For the 14-day Spark batch, we measured row distribution only with four Spark partitions. We compared different partition counts on one day of data. We did not vary the streaming trigger interval.
+- The dashboard hides provisional visits that overlap an active batch visit for the same vessel and port. We have no automatic retention period for the stored snapshots.
+- Replays ran at full speed. We have yet to validate the 10-minute watermark delay against live arrival times.
 
 ## Provenance
 
