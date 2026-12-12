@@ -50,7 +50,7 @@ The full table is in the [processing engine guide](../processing_engine.md#deliv
 **Recovery.** We sent SIGKILL to the driver, the JVM and the Python workers after 20 of the 49 microbatches, then restarted the same command. It finished with 49 microbatches and 6,274 updates. These were identical to an uninterrupted run apart from `emitted_at`, and no `(cohort_id, seq)` was repeated. A second, unplanned test came from the all-port day: the job was stopped for memory after 3 microbatches and resumed with every message accepted exactly once. The end-of-run report now streams one microbatch directory at a time (`streaming.iter_updates`). The 14-day comparison then ran at 3.4 GB peak memory, in 6 minutes.
 
 | Run | Microbatches | Accepted / duplicates / late | Updates | Against batch |
-|---|---:|---|---:|---|
+|----------------|---------------:|---------------|-----------:|-----------------------------------------|
 | 1 Jan, 2 ports, files | 49 | 235,713 / 500 / 0 | 6,274 | 370 same `visit_id`s; 235 identical, 135 explained, 0 unexplained |
 | 1 Jan, 2 ports, Kafka | 49 | 235,713 / 500 / 0 | – | same 370 `visit_id`s |
 | 1 Jan, 2 ports, Kafka on k3s | 13 | 235,713 / 0 / 0 | 1,664 | 238 identical, 132 explained, 0 unexplained; second import: 0 applied, 13 reused |
