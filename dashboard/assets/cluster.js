@@ -175,7 +175,7 @@ function trackProgress(node, running, prior, now) {
   if (seconds < 6) return { ...st, workers, since };
   return {
     ...st, workers, since, quietSeconds: seconds, cls: "warn", wire: "", busy: 0, tcls: "warn",
-    text: `${st.busy} active · none done in ${seconds}s`,
+    text: `${st.busy} running · 0 done in ${seconds} s`,
   };
 }
 
@@ -215,10 +215,12 @@ function drawFlow(s) {
     const active = lanes.filter((l) => l.st.busy || l.st.quietSeconds);
     const quiet = active.length > 0 && active.every((l) => l.st.quietSeconds);
     resCls = quiet ? "warn" : "busy";
-    res2 = quiet ? "Tasks still active" : "Spark job active";
+    res2 = "Spark job active";
     if (quiet) {
       const seconds = Math.min(...active.map((l) => l.st.quietSeconds));
-      res3 = `0 done in ${seconds}s`;
+      // An offline worker can predate the job. A quiet counter alone cannot prove recovery.
+      res2 = story.losses.size ? "After interruption" : "Long tasks running";
+      res3 = `0 finished in ${seconds} s`;
       res3cls = "warn";
     }
   } else if (ref && runs.length) {
