@@ -254,7 +254,7 @@ class Dashboard:
                  f"<link rel='icon' type='image/svg+xml' href='/assets/beacon.svg'>"
                  f"<title>HarborTrace · Visit records</title><style>{STYLE}</style></head><body><main>",
                  "<nav aria-label='Dashboard views'><strong><img src='/assets/beacon.svg' width='23' height='23' alt=''>HarborTrace</strong>"
-                 "<a href='/#pipeline'>Pipeline</a><a href='/#map'>Harbor map</a><a href='/#ports'>Port atlas</a>"
+                 "<a href='/#map'>Harbor map</a>"
                  "<a href='/results' aria-current='page'>Visit records</a><a href='/quality'>Data quality lab</a><a href='/cluster'>Cluster</a></nav>",
                  "<h1>Visit records</h1><p class='muted'>Each record groups a vessel’s observed positions inside a port. "
                  "Filter the published batch by port, date, status or vessel ID.</p>"]
