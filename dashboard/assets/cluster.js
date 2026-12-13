@@ -151,7 +151,7 @@ function laneState(node, running) {
 function drawFlow(s) {
   const svg = $("c-flowsvg");
   const nodes = s.nodes;
-  const laneH = 92, top = 30;
+  const laneH = 118, top = 34;
   const H = top + Math.max(nodes.length, 1) * laneH + 10;
   const mid = top + (Math.max(nodes.length, 1) * laneH) / 2;
   const running = !!s.spark_running;
@@ -168,7 +168,7 @@ function drawFlow(s) {
   else if (ref && runs.length) {
     const same = runs.every((h) => h.hash === ref);
     resCls = same ? "done" : "down"; res2 = `fingerprint ${runs.at(-1).hash.slice(0, 8)}`;
-    res3 = same ? "✓ same as one machine" : "✗ differs"; res3cls = same ? "ok" : "bad";
+    res3 = same ? "✓ same as 1 machine" : "✗ differs"; res3cls = same ? "ok" : "bad";
   }
   const lanes = nodes.map((n, i) => {
     const y = top + i * laneH + laneH / 2;
@@ -177,25 +177,25 @@ function drawFlow(s) {
   flow.lanes = lanes;
   flow.running = running;
   const wires = lanes.map((l, i) =>
-    `<path id="w-in-${i}" class="wire ${l.st.wire}" d="M210 ${mid} C 300 ${mid}, 300 ${l.y}, 390 ${l.y}"/>` +
-    `<path id="w-out-${i}" class="wire ${l.st.wire}" d="M670 ${l.y} C 735 ${l.y}, 715 ${mid}, 790 ${mid}"/>`).join("");
+    `<path id="w-in-${i}" class="wire ${l.st.wire}" d="M260 ${mid} C 310 ${mid}, 300 ${l.y}, 350 ${l.y}"/>` +
+    `<path id="w-out-${i}" class="wire ${l.st.wire}" d="M710 ${l.y} C 745 ${l.y}, 730 ${mid}, 760 ${mid}"/>`).join("");
   const boxes = lanes.map((l) =>
-    `<rect class="box ${l.st.cls}" x="390" y="${l.y - 34}" width="280" height="68" rx="4"/>` +
-    `<text class="t1" x="404" y="${l.y - 8}">${esc(l.name)}</text>` +
-    `<text class="t2 ${l.st.tcls}" x="404" y="${l.y + 18}">${esc(l.st.text)}</text>` +
-    (l.st.cls === "down" ? `<text class="x" x="640" y="${l.y - 4}">✗</text>` : "")).join("");
+    `<rect class="box ${l.st.cls}" x="350" y="${l.y - 46}" width="360" height="92" rx="4"/>` +
+    `<text class="t1" x="366" y="${l.y - 10}">${esc(l.name)}</text>` +
+    `<text class="t2 ${l.st.tcls}" x="366" y="${l.y + 24}">${esc(l.st.text)}</text>` +
+    (l.st.cls === "down" ? `<text class="x" x="676" y="${l.y - 8}">✗</text>` : "")).join("");
   svg.innerHTML = `
-    <text class="lbl" x="250" y="18">read blocks</text><text class="lbl" x="690" y="18">send visits</text>
+    <text class="lbl" x="250" y="22">read blocks</text><text class="lbl" x="712" y="22">send visits</text>
     ${wires}
-    <rect class="box ${storageWarning ? "warn" : ""}" x="20" y="${mid - 44}" width="190" height="88" rx="4"/>
-    <text class="t1" x="34" y="${mid - 16}">HDFS input</text>
-    <text class="t2" x="34" y="${mid + 6}">${s.hdfs ? esc(s.hdfs.blocks) + " blocks reported" : "Status unavailable"}</text>
-    <text class="t2 ${storageWarning ? "warn" : "ok"}" x="34" y="${mid + 28}">${dnTotal ? live + "/" + dnTotal + " DataNodes live" : "No DataNode samples"}</text>
+    <rect class="box ${storageWarning ? "warn" : ""}" x="10" y="${mid - 56}" width="250" height="112" rx="4"/>
+    <text class="t1" x="26" y="${mid - 22}">HDFS input</text>
+    <text class="t2" x="26" y="${mid + 8}">${s.hdfs ? esc(s.hdfs.blocks) + " blocks reported" : "Status unavailable"}</text>
+    <text class="t2 ${storageWarning ? "warn" : "ok"}" x="26" y="${mid + 36}">${dnTotal ? live + "/" + dnTotal + " DataNodes live" : "No DataNode samples"}</text>
     ${boxes}
-    <rect class="box ${resCls}" x="790" y="${mid - 44}" width="190" height="88" rx="4"/>
-    <text class="t1" x="804" y="${mid - 16}">${esc(res1)}</text>
-    <text class="t2" x="804" y="${mid + 6}">${esc(res2)}</text>
-    <text class="t2 ${res3cls}" x="804" y="${mid + 28}">${esc(res3)}</text>
+    <rect class="box ${resCls}" x="760" y="${mid - 56}" width="232" height="112" rx="4"/>
+    <text class="t1" x="774" y="${mid - 22}">${esc(res1)}</text>
+    <text class="t2" x="774" y="${mid + 8}">${esc(res2)}</text>
+    <text class="t2 ${res3cls}" x="774" y="${mid + 36}">${esc(res3)}</text>
     <g id="c-pkts"></g>`;
   if (!flow.loop && !reduceMotion && running && lanes.some((l) => l.st.busy)) { flow.loop = true; requestAnimationFrame(animate); }
 }
@@ -218,7 +218,8 @@ function animate(now) {
   let html = "";
   for (const p of flow.packets) {
     const lane = flow.lanes[p.lane];
-    if (!flow.running || !lane?.st.busy || p.name !== lane.name) continue;
+    // Let dots finish when tasks go idle. A red wire marks a lost executor or node.
+    if (!lane || p.name !== lane.name || lane.st.wire === "cut") continue;
     p.t += dt / 1.1;
     if (p.t >= 1) {
       if (p.leg === "in") { p.leg = "out"; p.t = 0; } else continue;
@@ -232,7 +233,7 @@ function animate(now) {
   }
   flow.packets = keep.slice(-400);
   if (layer) layer.innerHTML = html;
-  flow.loop = flow.running && flow.lanes.some((l) => l.st.busy);
+  flow.loop = flow.packets.length > 0 || (flow.running && flow.lanes.some((l) => l.st.busy));
   if (flow.loop) requestAnimationFrame(animate);
 }
 
