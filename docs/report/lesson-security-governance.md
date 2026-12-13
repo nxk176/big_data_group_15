@@ -1,72 +1,34 @@
 # Lesson 10: Who may write to MongoDB
 
-Topic: Security & Governance.
-
-Evidence: [k3s deployment](../deploy_k3s.md), [serving and analytics guide](../serving_analytics_guide.md#monitoring-security-and-recovery-application-side), [serving evidence](../serving_evidence.md).
+Topic: Security & Governance. Evidence: [k3s deployment](../deploy_k3s.md), [serving and analytics guide](../serving_analytics_guide.md#monitoring-security-and-recovery-application-side).
 
 ## Problem Description
 
-The serving layer holds every published visit and decides which result users see. Three things must hold:
-
-- users of the dashboard can read results but never change them;
-- only the importer can publish, and every publication is traceable to its input;
-- passwords never appear in the repository, in logs or in process listings.
-
-Our first version ran MongoDB on the loopback interface without authentication. Any local process could write, so "the dashboard is read-only" was only a promise in our code.
+- **Context.** The serving layer holds every published visit and decides which result users see.
+- **Challenges.** Dashboard users must be able to read results but never change them. Only the importer may publish, and every publication must be traceable to its input. Passwords must never appear in the repository, in logs or in process listings.
+- **System impact.** The first version ran MongoDB on the loopback interface without authentication. Any local process could write, so "the dashboard is read-only" was only a promise in our code.
 
 ## Approaches Tried
 
 | Approach | Trade-off and result |
 |---|---|
-| MongoDB without authentication, bound to 127.0.0.1 (week 6) | Simple for development. Any local process could write, and nothing beyond the code stopped the dashboard from changing data |
-| `connect(..., read_only=True)` in the application | Disables retryable writes, but it is a promise of the code, not a permission. A bug or a stolen connection string could still write |
-| Optional bearer token for the dashboard (`HARBORTRACE_DASHBOARD_TOKEN`, compared in constant time) | Protects pages and APIs when set, but access is open when it is not set. `/healthz` stays open for probes |
-| Passwords passed to `kubectl create secret` as command-line literals | Visible in the process list and in a traced shell (`set -x`) while the command runs |
+| MongoDB without authentication, bound to 127.0.0.1 | Simple, but nothing beyond the code stopped a write |
+| `read_only=True` in the application | A promise of the code, not a permission; a bug or a leaked connection string could still write |
+| Passwords passed to `kubectl create secret` as arguments | Visible in the process list and in a traced shell while the command runs |
 
 ## Final Solution
 
-**Access control in the database.** On k3s, MongoDB runs with authentication, and the deploy script creates three users:
+**Access control in the database.** On k3s, MongoDB runs with authentication and three users: `admin` for administration, `harbortrace_writer` (`readWrite`) for the importer, and `harbortrace_reader` (`read`) for the dashboard and analytics. On the deployment, the reader got code 13 (unauthorized) for a row update, an index creation and a collection creation. The writer was refused on `admin.system.users`, and an anonymous read was refused.
 
-| User | Role | Used by |
-|---|---|---|
-| `admin` | root, database `admin` | administration only |
-| `harbortrace_writer` | `readWrite` on `harbortrace` | the importer |
-| `harbortrace_reader` | `read` on `harbortrace` | the dashboard and analytics |
+**Least privilege elsewhere.** The dashboard pod mounts the token of its own service account, which can get and list cluster nodes and list pods only in the `harbortrace` namespace for `/cluster`. Spark jobs are submitted with a two-hour token of a service account limited to pods, services and config maps in the `harbortrace` namespace.
 
-Tested on the deployment, the reader got code 13 (unauthorized) for a row update, an index creation and a collection creation. The writer was refused on `admin.system.users`, and an anonymous read was refused. The deployed access test passed again on 5 December (2 tests), and on 3 December a write by the reader was refused with code 13.
+**Secrets.** Passwords are generated once into `data/k3s/credentials.env` (mode 600, never committed). The deploy script passes them to Kubernetes through standard input with shell tracing off, and it refuses to redeploy if the local file and the existing Secret differ.
 
-**Least privilege elsewhere.**
-
-- The dashboard pod mounts the token of its own service account, `dashboard`, which may only get and list nodes and list pods in the `harbortrace` namespace (read-only, for the `/cluster` page). It mounts only its own code, read-only.
-- MongoDB's readiness probe authenticates as the reader.
-- Spark jobs are submitted with a two-hour token of a service account limited to pods, services and config maps in the `harbortrace` namespace.
-
-**Secrets.**
-
-- Passwords are generated once into `data/k3s/credentials.env` (mode 600, directory mode 700, never committed).
-- The deploy script passes them to Kubernetes through standard input, and turns shell tracing off first.
-- It refuses to redeploy when the local file and the existing Secret differ, so a lost file cannot silently create users that do not match the database.
-
-**Web hardening.** The dashboard accepts only GET and escapes all output. It sends `Content-Security-Policy`, `nosniff` and `no-store` headers.
-
-**Audit and lineage.**
-
-- Every publication step is appended to the `audit_log` collection and written as a JSON log line: loading, completion, activation, rollback, failure and drop.
-- A generation ID is `SHA256(run_id, visits_sha256)`. Every visit records its `rule_version`, and the artifact manifest records its input hashes and code revision.
-- Any number on the dashboard can therefore be traced back to an engine run, a rule version and pinned source files.
-
-**Compliance.** The input is the public NOAA AIS archive and the public USACE port layer. The only identifier is the vessel MMSI, already published in the source. The system adds no personal data. The dashboard labels results as observed presence, not verified port calls, so the data is not over-claimed.
-
-**Encryption: not done, and stated.**
-
-- MongoDB, Kafka and the dashboard use plain connections (no TLS). Their node ports listen only on the node.
-- Kubernetes Secrets are base64-encoded, not encrypted at rest in default k3s.
-- Backup archives are compressed BSON with a mode-600 manifest, but they are not encrypted. They must be kept on encrypted storage.
+**Audit and lineage.** Every publication step is appended to an `audit_log` collection. The generation ID uses the first 24 hex digits of the digest of `"generation"`, the run ID and the visits hash. Visits record their rule version. Manifests record input hashes and the code revision. Any number on the dashboard can therefore be traced back to an engine run, a rule version and pinned source files. The dashboard accepts only GET requests and sends `Content-Security-Policy`, `nosniff` and `no-store` headers.
 
 ## Key Takeaways
 
-- **Put the permission in the database, not in the application.** The reader account makes "the dashboard cannot write" true even when the code is wrong.
-- **Test denial, not just access.** Each role was checked by trying what it must not do and expecting code 13.
-- **Keep secrets out of arguments and traces.** Pass them through standard input and fail on mismatch instead of overwriting.
-- **Lineage makes audit useful.** Deterministic IDs, rule versions and source hashes connect each published number to its inputs.
-- **Limits.** There is no TLS and no encryption at rest. The audit log can be altered by anyone with write rights, so it is not tamper-proof. There is no compliance review beyond public-data use.
+- **Access control.** Put the permission in the database, not in the application. The reader account makes "the dashboard cannot write" true even when the code is wrong. Test denial, not just access.
+- **Encryption.** Not done, and stated. MongoDB, Kafka and the dashboard use plain connections, Kubernetes Secrets are not encrypted at rest in default k3s, and backups must be kept on encrypted storage.
+- **Audit logging.** Deterministic IDs, rule versions and source hashes connect each published number to its inputs. The audit log can be altered by anyone with write rights, so it is not tamper-proof.
+- **Compliance.** The input is public NOAA and USACE data, and the only identifier is the vessel MMSI, already public. The dashboard labels results as observed presence, not verified port calls.

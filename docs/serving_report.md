@@ -170,9 +170,9 @@ Status on 5 December 2026 of the items this draft left open:
 | Item | Status | Evidence |
 |---|---|---|
 | Joint integration gate | Done. The 1 January all-port batch (20,487 visits, 204 ports) gave equal counts in MongoDB, the manifest and the dashboard API. On 3 December one day ran end to end on k3s, through Kafka to MongoDB, with the same visits hash as locally | [serving evidence](serving_evidence.md#real-ais-trial-for-all-ports-on-1-january-2024), [architecture](report/02-architecture.md) |
-| Real analytics | Done on 14 days, every port: 133 ports passed the sample gate, KMeans selected k = 4 (silhouette 0.506); the transition graph has 247 ports and 1,570 port pairs | [analytics results](evidence/analytics-2024-01-02_15.json), [Lesson 13](report/lesson-advanced-analytics.md) |
+| Real analytics | Done on 14 days, every port: 133 ports passed the sample gate, KMeans selected k = 4 (silhouette 0.506); the transition graph has 247 ports and 1,570 port pairs | [analytics results](evidence/analytics-2024-01-02_15.json), [report Section 3.5](report/03-implementation.md) |
 | Deployment | Partly done. Separate admin, writer and reader accounts on k3s, with refused writes tested. TLS and HTTPS are not configured | [deployment](deploy_k3s.md), [Lesson 10](report/lesson-security-governance.md) |
-| Operational recovery | Partly done. Backup and restore drill (36,552 documents, hashes and indexes equal), damaged archive refused, MongoDB pod replaced on the same volume. No replica set, so no automatic failover | [deployment](deploy_k3s.md#back-up-and-restore-mongodb), [Lesson 12](report/lesson-fault-tolerance-mongodb.md) |
+| Operational recovery | Partly done. Backup and restore drill (36,552 documents, hashes and indexes equal), damaged archive refused, MongoDB pod replaced on the same volume. No replica set, so no automatic failover | [deployment](deploy_k3s.md#back-up-and-restore-mongodb), [Lesson 11](report/lesson-fault-tolerance.md) |
 | Human evaluation | Not done. The 26-case review of visits was not carried out | |
 | Peer review | Not done as a separate activity. Changes were merged through pull requests | Git history |
 | Team submission | Report sections and thirteen lessons are in `docs/report/`; the deck is assembled outside the repository | [team report](report/README.md) |
