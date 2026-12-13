@@ -140,9 +140,22 @@ function laneState(node, running) {
   const killed = execs.some((e) => !e.active && !e.pending && e.removed_reason);
   const busyCores = active.reduce((sum, e) => sum + (e.running || 0), 0);
   const done = execs.reduce((sum, e) => sum + e.done, 0);
-  if (!node.ready) return { cls: "down", wire: "cut", text: "NotReady · not answering", tcls: "bad", busy: 0, done };
-  if (killed && !active.length) return { cls: "down", wire: "cut", text: `executor lost · ${done} done before`, tcls: "bad", busy: 0, done };
-  if (busyCores) return { cls: "busy", wire: "on", text: `${busyCores} core${busyCores > 1 ? "s" : ""} working · ${done} tasks done`, tcls: "ok", busy: busyCores, done };
+  const cores = active.reduce((sum, e) => sum + (e.cores || 0), 0);
+  // Only a confirmed NotReady -> Ready transition ends a network interruption.
+  // A stopped executor can stay absent even when Kubernetes reports a Ready node.
+  if (!node.ready) {
+    if (story.losses.get(node.name) === "network cut") story.losses.set(node.name, "NotReady");
+    return { cls: "down", wire: "cut", text: "NotReady · not answering", tcls: "bad", busy: 0, done };
+  }
+  if (story.losses.get(node.name) === "NotReady") story.losses.delete(node.name);
+  const loss = running && story.losses.get(node.name);
+  if (loss || (killed && !active.length)) {
+    return { cls: "down", wire: "cut", text: `${loss || "executor lost"} · ${done} done`, tcls: "bad", busy: 0, done };
+  }
+  if (busyCores) {
+    const load = cores ? `${busyCores} of ${cores} cores busy` : `${busyCores} active tasks`;
+    return { cls: "busy", wire: "on", text: `${load} · ${done} done`, tcls: "ok", busy: busyCores, done };
+  }
   if (node.cordoned) return { cls: "warn", wire: "", text: `cordoned: no new work · ${done} tasks done`, tcls: "warn", busy: 0, done };
   if (active.length) return { cls: "", wire: "on", text: `executor ready · ${done} tasks done`, tcls: "", busy: 0, done };
   return { cls: "", wire: "", text: done ? `${done} tasks done` : running ? "no executor here" : "idle", tcls: "", busy: 0, done };
@@ -219,7 +232,7 @@ function animate(now) {
   for (const p of flow.packets) {
     const lane = flow.lanes[p.lane];
     // Let dots finish when tasks go idle. A red wire marks a lost executor or node.
-    if (!lane || p.name !== lane.name || lane.st.wire === "cut") continue;
+    if (!lane || p.name !== lane.name || lane.st.wire === "cut" || story.losses.has(p.name)) continue;
     p.t += dt / 1.1;
     if (p.t >= 1) {
       if (p.leg === "in") { p.leg = "out"; p.t = 0; } else continue;
@@ -256,12 +269,12 @@ async function tick() {
 tick();
 
 // Story card: reads the same log lines as the terminal and draws them as steps, bars and fingerprints.
-const story = { hashes: [], passed: false, failed: false, maxExec: 0 };
+const story = { hashes: [], passed: false, failed: false, maxExec: 0, losses: new Map() };
 const chip = (name) => `<span class="m">${esc(name)}</span>`;
 const pairs = (text) => [...text.matchAll(/([\w.-]+)=(\d+)/g)].map((m) => [m[1], Number(m[2])]);
 
 function storyReset(label) {
-  Object.assign(story, { hashes: [], passed: false, failed: false, maxExec: 0 });
+  Object.assign(story, { hashes: [], passed: false, failed: false, maxExec: 0, losses: new Map() });
   $("c-story").hidden = true;
   $("s-title").textContent = label || "";
   $("s-kick").textContent = "running";
@@ -314,6 +327,7 @@ function storyLine(raw) {
       step(m[1], "…", `Executors now running on ${p.map(([k]) => chip(k)).join("") || "none"}`);
     }
   } else if ((m = line.match(/^t=(\d+)s:\s*cordoned (\S+) and killed its executor/))) {
+    story.losses.set(m[2], "executor stopped");
     step(m[1], "✗", `Stopped the executor on ${chip(m[2])}. New pods cannot start there during the test.`, "bad");
   } else if ((m = line.match(/^t=(\d+)s:\s*the job is still running after the loss/))) {
     step(m[1], "↻", "Spark is still running after the interruption", "ok");
@@ -321,6 +335,10 @@ function storyLine(raw) {
     const ready = m[3] === "Ready";
     step(m[1], ready ? "✓" : "✗", `${chip(m[2])} is ${esc(m[3])}${ready ? "" : ": Kubernetes no longer hears from it"}`, ready ? "ok" : "bad");
   } else if ((m = line.match(/^t=(\d+)s:\s*(.*)$/))) {
+    const cut = m[2].match(/^cutting (\S+) off the network/);
+    const down = m[2].match(/^(\S+) is NotReady\b/);
+    if (cut) story.losses.set(cut[1], "network cut");
+    if (down) story.losses.set(down[1], "NotReady");
     const back = /back|return/i.test(m[2]);
     step(m[1], back ? "✓" : "•", esc(m[2]), back ? "ok" : /cut|lost|unplug|NotReady/i.test(m[2]) ? "bad" : "");
   } else if ((m = line.match(/^executors running on other nodes after the loss:\s*(.*)$/))) {
@@ -389,13 +407,19 @@ function busy(running, actionId) {
   }
 }
 
+function applyDemoLog(s) {
+  for (const line of s.lines) storyLine(line);
+  // Keep the timeline when the panel replays a completed run, but never mask a later job.
+  if (!s.running) story.losses.clear();
+}
+
 async function poll() {
   try {
     const r = await fetch(`${control}/state?since=${shown}`, { cache: "no-store" });
     const s = await r.json();
     if (s.seq !== seq) { seq = s.seq; shown = 0; $("c-out").innerHTML = ""; storyReset(s.label); return setTimeout(poll, 50); }
+    applyDemoLog(s);
     if (s.lines.length) {
-      for (const line of s.lines) storyLine(line);
       const out = $("c-out");
       const stick = out.scrollTop + out.clientHeight >= out.scrollHeight - 20;
       out.insertAdjacentHTML("beforeend", s.lines.map(paint).join("\n") + "\n");
