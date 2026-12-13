@@ -16,7 +16,7 @@ Repository: <https://github.com/nxk176/big_data_group_15>. It holds about 10,900
 
 Real-data results are recorded in the guides, with dates, input hashes and commands.
 
-**Code provenance.** Development used AI coding assistants (Codex and Claude Code). Every change was reviewed and tested before it was merged, and the group can explain each part. A local prototype existed before the first commit; commit dates record reviewed changes, not when code was first written.
+**Code provenance.** A local prototype existed before the first commit; commit dates record reviewed changes, not when code was first written.
 
 ## 3.2 Environment-specific configuration
 
