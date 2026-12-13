@@ -248,13 +248,11 @@ function drawFlow(s) {
   const wires = lanes.map((l, i) =>
     `<path id="w-in-${i}" class="wire ${l.st.wire}" d="M260 ${mid} C 310 ${mid}, 300 ${l.y}, 350 ${l.y}"/>` +
     `<path id="w-out-${i}" class="wire ${l.st.wire}" d="M710 ${l.y} C 745 ${l.y}, 730 ${mid}, 760 ${mid}"/>`).join("");
-  const boxes = lanes.map((l) =>
-    `<rect class="box ${l.st.cls}" x="350" y="${l.y - 46}" width="360" height="92" rx="4"/>` +
+  const boxes = lanes.map((l, i) =>
+    `<rect id="box-${i}" class="box ${l.st.cls === "busy" ? "" : l.st.cls}" x="350" y="${l.y - 46}" width="360" height="92" rx="4"/>` +
     `<text class="t1" x="366" y="${l.y - 10}">${esc(l.name)}</text>` +
     `<text class="t2 ${l.st.tcls}" x="366" y="${l.y + 24}">${esc(l.st.text)}</text>` +
-    (l.st.cls === "down" ? `<text class="x" x="676" y="${l.y - 8}">✗</text>` : "") +
-    Array.from({ length: Math.min(l.tasks || 0, 8) }, (_, k) =>
-      `<circle class="pkt-run" cx="${628 + (k % 4) * 20}" cy="${l.y - 26 + Math.floor(k / 4) * 18}" r="7"/>`).join("")).join("");
+    (l.st.cls === "down" ? `<text class="x" x="676" y="${l.y - 8}">✗</text>` : "")).join("");
   svg.innerHTML = `
     <text class="lbl" x="250" y="22">read blocks</text><text class="lbl" x="712" y="22">send visits</text>
     ${wires}
@@ -267,8 +265,24 @@ function drawFlow(s) {
     <text class="t1" x="774" y="${mid - 22}">${esc(res1)}</text>
     <text class="t2" x="774" y="${mid + 8}">${esc(res2)}</text>
     <text class="t2 ${res3cls}" x="774" y="${mid + 36}">${esc(res3)}</text>
-    <g id="c-pkts"></g>`;
+    <g id="c-run"></g><g id="c-pkts"></g>`;
+  drawRunning();
   if (!flow.loop && !reduceMotion && flow.packets.length) { flow.loop = true; requestAnimationFrame(animate); }
+}
+
+function drawRunning() {
+  const layer = $("c-run");
+  if (!layer) return;
+  let html = "";
+  flow.lanes.forEach((l, i) => {
+    const coming = reduceMotion ? 0 : flow.packets.filter((p) => p.lane === i && p.leg === "in").length;
+    const here = Math.max(0, Math.min((l.tasks || 0) - coming, 8));
+    const box = document.getElementById(`box-${i}`);
+    if (box && l.st.cls === "busy") box.classList.toggle("busy", here > 0);
+    for (let k = 0; k < here; k++)
+      html += `<circle class="pkt-run" cx="${628 + (k % 4) * 20}" cy="${l.y - 26 + Math.floor(k / 4) * 18}" r="7"/>`;
+  });
+  layer.innerHTML = html;
 }
 
 function animate(now) {
@@ -292,6 +306,7 @@ function animate(now) {
   }
   flow.packets = keep.slice(-400);
   if (layer) layer.innerHTML = html;
+  drawRunning();
   flow.loop = flow.packets.length > 0;
   if (flow.loop) requestAnimationFrame(animate);
 }
