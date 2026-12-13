@@ -521,9 +521,10 @@ async function start(id) {
     return; // no button server: the page stays a read-only view
   }
   const groups = new Map();
-  // Hide the network-disconnection buttons during the presentation. The CLI still supports both tests.
+  // Presentation buttons only. Network cuts, rule and partition runs and reset stay in demo.sh;
+  // run and kill already uncordon the workers when they finish.
   for (const a of actions) {
-    if (/^(unplug|cut)-/.test(a.id)) continue;
+    if (/^(unplug|cut)-|^(rules|partitions|reset)$/.test(a.id)) continue;
     groups.set(a.group, [...(groups.get(a.group) || []), a]);
   }
   $("c-buttons").innerHTML = [...groups].map(([g, list]) => `<div class="c-group"><span>${esc(g)}</span><div>${list.map((a) =>
