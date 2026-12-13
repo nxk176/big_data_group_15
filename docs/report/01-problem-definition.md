@@ -2,7 +2,7 @@
 
 ## 1.1 Selected problem
 
-The question is **which vessels were in which port area, and from when to when**. Port operators, shipping analysts and researchers use such visit records to see how long ships stay, how busy each port is by hour, and how vessels move between ports. Commercial port-call data is paid and closed. HarborTrace builds the same kind of record from open data and states how certain each record is. Its source is AIS (Automatic Identification System), through which ships broadcast their position, speed and identity (MMSI, the Maritime Mobile Service Identity) every few seconds to minutes. NOAA publishes the US coastal AIS positions as one file per day.
+The question is **which vessels were in which port area, and from when to when**. **Who needs the answer.** Port operators, shipping analysts and researchers use such visit records to see how long ships stay, how busy each port is by hour, and how vessels move between ports. Commercial port-call data is paid and closed. HarborTrace builds the same kind of record from open data and states how certain each record is. Its source is AIS (Automatic Identification System), through which ships broadcast their position, speed and identity (MMSI, the Maritime Mobile Service Identity) every few seconds to minutes. NOAA publishes the US coastal AIS positions as one file per day.
 
 HarborTrace reconstructs **observed port visits** from these positions and the USACE port-area polygons. A visit is a period during which a vessel's positions show it inside one port area. It carries:
 
