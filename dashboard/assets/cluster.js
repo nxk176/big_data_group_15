@@ -172,9 +172,9 @@ function trackProgress(node, running, prior, now) {
   const same = prior?.workers === workers && prior.done === st.done;
   const since = same ? prior.since : now;
   const seconds = Math.floor((now - since) / 1000);
-  if (seconds < 6) return { ...st, workers, since };
+  if (seconds < 6) return { ...st, workers, since, tasks: st.busy };
   return {
-    ...st, workers, since, quietSeconds: seconds, cls: "warn", wire: "", busy: 0, tcls: "warn",
+    ...st, workers, since, tasks: st.busy, quietSeconds: seconds, cls: "warn", wire: "", busy: 0, tcls: "warn",
     text: `${st.busy} running · 0 done in ${seconds} s`,
   };
 }
@@ -200,6 +200,7 @@ function drawFlow(s) {
   if (running && (!flow.running || flow.app !== app)) {
     flow.lanes = [];
     flow.packets = [];
+    flow.seen = new Map();
   }
   flow.app = app;
   const lanes = nodes.map((n, i) => {
@@ -210,6 +211,22 @@ function drawFlow(s) {
   });
   flow.lanes = lanes;
   flow.running = running;
+  // One dot per real task: it enters a machine when Spark starts the task, waits in the box while
+  // the task runs, and leaves for the result when the task finishes. Nothing is invented.
+  flow.seen ||= new Map();
+  lanes.forEach((l, i) => {
+    const tasks = l.st.wire === "cut" ? 0 : (l.st.tasks ?? l.st.busy ?? 0);
+    const done = l.st.done || 0;
+    const prev = flow.seen.get(l.name);
+    if (running && l.st.wire !== "cut") {
+      const finished = prev ? Math.max(0, done - prev.done) : 0;
+      const started = prev ? Math.max(0, done + tasks - prev.done - prev.tasks) : tasks;
+      for (let k = 0; k < Math.min(finished, 8); k++) flow.packets.push({ lane: i, name: l.name, leg: "out", t: -k * 0.12 });
+      for (let k = 0; k < Math.min(started, 8); k++) flow.packets.push({ lane: i, name: l.name, leg: "in", t: -k * 0.12 });
+    }
+    l.tasks = tasks;
+    flow.seen.set(l.name, { done, tasks });
+  });
 
   if (running) {
     const active = lanes.filter((l) => l.st.busy || l.st.quietSeconds);
@@ -235,7 +252,9 @@ function drawFlow(s) {
     `<rect class="box ${l.st.cls}" x="350" y="${l.y - 46}" width="360" height="92" rx="4"/>` +
     `<text class="t1" x="366" y="${l.y - 10}">${esc(l.name)}</text>` +
     `<text class="t2 ${l.st.tcls}" x="366" y="${l.y + 24}">${esc(l.st.text)}</text>` +
-    (l.st.cls === "down" ? `<text class="x" x="676" y="${l.y - 8}">✗</text>` : "")).join("");
+    (l.st.cls === "down" ? `<text class="x" x="676" y="${l.y - 8}">✗</text>` : "") +
+    Array.from({ length: Math.min(l.tasks || 0, 8) }, (_, k) =>
+      `<circle class="pkt-run" cx="${628 + (k % 4) * 20}" cy="${l.y - 26 + Math.floor(k / 4) * 18}" r="7"/>`).join("")).join("");
   svg.innerHTML = `
     <text class="lbl" x="250" y="22">read blocks</text><text class="lbl" x="712" y="22">send visits</text>
     ${wires}
@@ -249,33 +268,21 @@ function drawFlow(s) {
     <text class="t2" x="774" y="${mid + 8}">${esc(res2)}</text>
     <text class="t2 ${res3cls}" x="774" y="${mid + 36}">${esc(res3)}</text>
     <g id="c-pkts"></g>`;
-  if (!flow.loop && !reduceMotion && running && lanes.some((l) => l.st.busy)) { flow.loop = true; requestAnimationFrame(animate); }
+  if (!flow.loop && !reduceMotion && flow.packets.length) { flow.loop = true; requestAnimationFrame(animate); }
 }
 
 function animate(now) {
   const dt = Math.min(0.1, (now - (flow.last || now)) / 1000);
   flow.last = now;
   const layer = $("c-pkts");
-  if (layer && flow.running) {
-    flow.spawn += dt;
-    // A new packet about every 0.25 s per busy core, entering the wire of that machine.
-    while (flow.spawn > 0.25) {
-      flow.spawn -= 0.25;
-      flow.lanes.forEach((l, i) => {
-        for (let c = 0; c < Math.min(l.st.busy, 4); c++) if (Math.random() < 0.6) flow.packets.push({ lane: i, name: l.name, leg: "in", t: -c * 0.08 });
-      });
-    }
-  }
   const keep = [];
   let html = "";
   for (const p of flow.packets) {
     const lane = flow.lanes[p.lane];
     // Let dots finish when tasks go idle. A red wire marks a lost executor or node.
-    if (!lane || p.name !== lane.name || lane.st.wire === "cut" || lane.st.quietSeconds || story.losses.has(p.name)) continue;
+    if (!lane || p.name !== lane.name || lane.st.wire === "cut" || story.losses.has(p.name)) continue;
     p.t += dt / 1.1;
-    if (p.t >= 1) {
-      if (p.leg === "in") { p.leg = "out"; p.t = 0; } else continue;
-    }
+    if (p.t >= 1) continue;
     if (p.t < 0) { keep.push(p); continue; }
     const path = document.getElementById(`w-${p.leg}-${p.lane}`);
     if (!path) continue;
@@ -285,7 +292,7 @@ function animate(now) {
   }
   flow.packets = keep.slice(-400);
   if (layer) layer.innerHTML = html;
-  flow.loop = flow.packets.length > 0 || (flow.running && flow.lanes.some((l) => l.st.busy));
+  flow.loop = flow.packets.length > 0;
   if (flow.loop) requestAnimationFrame(animate);
 }
 
