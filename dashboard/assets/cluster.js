@@ -126,6 +126,114 @@ function render(s) {
     : "NameNode not answering";
   const errors = Object.entries(s.errors || {});
   $("c-errors").textContent = errors.length ? "Not answering: " + errors.map(([k, v]) => `${k} (${v})`).join("; ") : "";
+  drawFlow(s);
+}
+
+// Live data-flow diagram. Static shapes are redrawn every second from the snapshot; the packets
+// move on their own animation loop and only travel on the wires of machines that are running tasks.
+const flow = { lanes: [], packets: [], last: 0, spawn: 0 };
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function laneState(node, running) {
+  const execs = node.executors;
+  const active = execs.filter((e) => e.active && !e.pending);
+  const killed = execs.some((e) => !e.active && !e.pending && e.removed_reason);
+  const busyCores = active.reduce((sum, e) => sum + (e.running || 0), 0);
+  const done = execs.reduce((sum, e) => sum + e.done, 0);
+  if (!node.ready) return { cls: "down", wire: "cut", text: "NotReady · not answering", tcls: "bad", busy: 0, done };
+  if (killed && !active.length) return { cls: "down", wire: "cut", text: `executor lost · ${done} done before`, tcls: "bad", busy: 0, done };
+  if (busyCores) return { cls: "busy", wire: "on", text: `${busyCores} core${busyCores > 1 ? "s" : ""} working · ${done} tasks done`, tcls: "ok", busy: busyCores, done };
+  if (node.cordoned) return { cls: "warn", wire: "", text: `cordoned: no new work · ${done} tasks done`, tcls: "warn", busy: 0, done };
+  if (active.length) return { cls: "", wire: "on", text: `executor ready · ${done} tasks done`, tcls: "", busy: 0, done };
+  return { cls: "", wire: "", text: done ? `${done} tasks done` : running ? "no executor here" : "idle", tcls: "", busy: 0, done };
+}
+
+function drawFlow(s) {
+  const svg = $("c-flowsvg");
+  const nodes = s.nodes;
+  const laneH = 92, top = 30;
+  const H = top + Math.max(nodes.length, 1) * laneH + 10;
+  const mid = top + (Math.max(nodes.length, 1) * laneH) / 2;
+  const running = !!s.spark_running;
+  svg.setAttribute("viewBox", `0 0 1000 ${H}`);
+  const live = nodes.filter((n) => n.datanode?.alive && n.datanode.last_contact_s < 10).length;
+  const dnTotal = nodes.filter((n) => n.datanode).length;
+  const storageWarning = !dnTotal || live < dnTotal || s.hdfs?.missing || s.hdfs?.under_replicated;
+  // Result box: what the last finished run proved, if the story card saw its fingerprints.
+  const ref = story.hashes.find((h) => h.ref)?.hash;
+  const runs = story.hashes.filter((h) => !h.ref);
+  let resCls = "", res1 = "Result file", res2 = "visits.jsonl";
+  let res3 = "", res3cls = "";
+  if (running) { res2 = "Spark job active"; resCls = "busy"; }
+  else if (ref && runs.length) {
+    const same = runs.every((h) => h.hash === ref);
+    resCls = same ? "done" : "down"; res2 = `fingerprint ${runs.at(-1).hash.slice(0, 8)}`;
+    res3 = same ? "✓ same as one machine" : "✗ differs"; res3cls = same ? "ok" : "bad";
+  }
+  const lanes = nodes.map((n, i) => {
+    const y = top + i * laneH + laneH / 2;
+    return { name: n.name, y, st: laneState(n, running), role: n.role, driver: n.driver };
+  });
+  flow.lanes = lanes;
+  flow.running = running;
+  const wires = lanes.map((l, i) =>
+    `<path id="w-in-${i}" class="wire ${l.st.wire}" d="M210 ${mid} C 300 ${mid}, 300 ${l.y}, 390 ${l.y}"/>` +
+    `<path id="w-out-${i}" class="wire ${l.st.wire}" d="M670 ${l.y} C 735 ${l.y}, 715 ${mid}, 790 ${mid}"/>`).join("");
+  const boxes = lanes.map((l) =>
+    `<rect class="box ${l.st.cls}" x="390" y="${l.y - 34}" width="280" height="68" rx="4"/>` +
+    `<text class="t1" x="404" y="${l.y - 8}">${esc(l.name)}</text>` +
+    `<text class="t2 ${l.st.tcls}" x="404" y="${l.y + 18}">${esc(l.st.text)}</text>` +
+    (l.st.cls === "down" ? `<text class="x" x="640" y="${l.y - 4}">✗</text>` : "")).join("");
+  svg.innerHTML = `
+    <text class="lbl" x="250" y="18">read blocks</text><text class="lbl" x="690" y="18">send visits</text>
+    ${wires}
+    <rect class="box ${storageWarning ? "warn" : ""}" x="20" y="${mid - 44}" width="190" height="88" rx="4"/>
+    <text class="t1" x="34" y="${mid - 16}">HDFS input</text>
+    <text class="t2" x="34" y="${mid + 6}">${s.hdfs ? esc(s.hdfs.blocks) + " blocks reported" : "Status unavailable"}</text>
+    <text class="t2 ${storageWarning ? "warn" : "ok"}" x="34" y="${mid + 28}">${dnTotal ? live + "/" + dnTotal + " DataNodes live" : "No DataNode samples"}</text>
+    ${boxes}
+    <rect class="box ${resCls}" x="790" y="${mid - 44}" width="190" height="88" rx="4"/>
+    <text class="t1" x="804" y="${mid - 16}">${esc(res1)}</text>
+    <text class="t2" x="804" y="${mid + 6}">${esc(res2)}</text>
+    <text class="t2 ${res3cls}" x="804" y="${mid + 28}">${esc(res3)}</text>
+    <g id="c-pkts"></g>`;
+  if (!flow.loop && !reduceMotion && running && lanes.some((l) => l.st.busy)) { flow.loop = true; requestAnimationFrame(animate); }
+}
+
+function animate(now) {
+  const dt = Math.min(0.1, (now - (flow.last || now)) / 1000);
+  flow.last = now;
+  const layer = $("c-pkts");
+  if (layer && flow.running) {
+    flow.spawn += dt;
+    // A new packet about every 0.25 s per busy core, entering the wire of that machine.
+    while (flow.spawn > 0.25) {
+      flow.spawn -= 0.25;
+      flow.lanes.forEach((l, i) => {
+        for (let c = 0; c < Math.min(l.st.busy, 4); c++) if (Math.random() < 0.6) flow.packets.push({ lane: i, name: l.name, leg: "in", t: -c * 0.08 });
+      });
+    }
+  }
+  const keep = [];
+  let html = "";
+  for (const p of flow.packets) {
+    const lane = flow.lanes[p.lane];
+    if (!flow.running || !lane?.st.busy || p.name !== lane.name) continue;
+    p.t += dt / 1.1;
+    if (p.t >= 1) {
+      if (p.leg === "in") { p.leg = "out"; p.t = 0; } else continue;
+    }
+    if (p.t < 0) { keep.push(p); continue; }
+    const path = document.getElementById(`w-${p.leg}-${p.lane}`);
+    if (!path) continue;
+    const pt = path.getPointAtLength(p.t * path.getTotalLength());
+    html += `<circle class="pkt-${p.leg}" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${p.leg === "in" ? 6 : 5}"/>`;
+    keep.push(p);
+  }
+  flow.packets = keep.slice(-400);
+  if (layer) layer.innerHTML = html;
+  flow.loop = flow.running && flow.lanes.some((l) => l.st.busy);
+  if (flow.loop) requestAnimationFrame(animate);
 }
 
 async function tick() {
@@ -137,11 +245,131 @@ async function tick() {
     render(snapshot);
     previous = snapshot;
   } catch (error) {
+    flow.running = false;
+    $("c-flowsvg").replaceChildren();
+    $("c-jobstate").textContent = "status unavailable";
     $("c-errors").textContent = `dashboard not answering: ${error}`;
   }
   setTimeout(tick, 1000);
 }
 tick();
+
+// Story card: reads the same log lines as the terminal and draws them as steps, bars and fingerprints.
+const story = { hashes: [], passed: false, failed: false, maxExec: 0 };
+const chip = (name) => `<span class="m">${esc(name)}</span>`;
+const pairs = (text) => [...text.matchAll(/([\w.-]+)=(\d+)/g)].map((m) => [m[1], Number(m[2])]);
+
+function storyReset(label) {
+  Object.assign(story, { hashes: [], passed: false, failed: false, maxExec: 0 });
+  $("c-story").hidden = true;
+  $("s-title").textContent = label || "";
+  $("s-kick").textContent = "running";
+  $("s-flow").innerHTML = "";
+  $("s-bars").innerHTML = "";
+  $("s-hashes").innerHTML = "";
+  for (const id of ["s-split", "s-compare", "s-same", "s-verdict"]) $(id).hidden = true;
+}
+
+function step(at, icon, html, kind = "") {
+  $("c-story").hidden = false;
+  const li = document.createElement("li");
+  li.className = kind;
+  li.dataset.t = at === null ? "" : String(at);
+  li.innerHTML = `<time>${at === null ? "" : `t=${at}s`}</time><span class="ic" aria-hidden="true">${icon}</span><span>${html}</span>`;
+  // Keep the steps in time order: a timed step goes before the first later one.
+  const later = at === null ? null : [...$("s-flow").children].find((x) => x.dataset.t !== "" && Number(x.dataset.t) > Number(at));
+  $("s-flow").insertBefore(li, later || null);
+}
+
+function drawHashes() {
+  if (!story.hashes.length) return;
+  $("s-compare").hidden = false;
+  $("c-story").hidden = false;
+  const ref = story.hashes.find((h) => h.ref)?.hash;
+  $("s-hashes").innerHTML = story.hashes.map((h) => {
+    const diff = ref && h.hash !== ref;
+    return `<div class="c-hashrow ${h.ref ? "ref" : ""} ${diff ? "diff" : ""}"><span>${esc(h.label)}</span>` +
+      `<code><b>${esc(h.hash.slice(0, 8))}</b>${esc(h.hash.slice(8))}</code></div>`;
+  }).join("");
+  if (ref && story.hashes.length > 1) {
+    const same = story.hashes.every((h) => h.hash === ref);
+    const out = $("s-same");
+    out.hidden = false;
+    out.className = `c-same ${same ? "" : "fail"}`;
+    out.textContent = same ? "✓ Identical: the same result, byte for byte" : "✗ Different results";
+  }
+}
+
+function storyLine(raw) {
+  const line = raw.replace(/\x1b\[[0-9;]*m/g, "").trim();
+  let m;
+  if ((m = line.match(/^t=\s*(\d+)s\s+executors:\s*(.*)$/))) {
+    const p = pairs(m[2]);
+    const n = p.length;
+    if (n > story.maxExec) {
+      story.maxExec = n;
+      step(m[1], "▶", `Spark executors started on ${n} machine${n > 1 ? "s" : ""}: ${p.map(([k]) => chip(k)).join("")}`);
+    } else {
+      step(m[1], "…", `Executors now running on ${p.map(([k]) => chip(k)).join("") || "none"}`);
+    }
+  } else if ((m = line.match(/^t=(\d+)s:\s*cordoned (\S+) and killed its executor/))) {
+    step(m[1], "✗", `Stopped the executor on ${chip(m[2])}. New pods cannot start there during the test.`, "bad");
+  } else if ((m = line.match(/^t=(\d+)s:\s*the job is still running after the loss/))) {
+    step(m[1], "↻", "Spark is still running after the interruption", "ok");
+  } else if ((m = line.match(/^t=\s*(\d+)s\s+(\S+):\s*node (\S+)/))) {
+    const ready = m[3] === "Ready";
+    step(m[1], ready ? "✓" : "✗", `${chip(m[2])} is ${esc(m[3])}${ready ? "" : ": Kubernetes no longer hears from it"}`, ready ? "ok" : "bad");
+  } else if ((m = line.match(/^t=(\d+)s:\s*(.*)$/))) {
+    const back = /back|return/i.test(m[2]);
+    step(m[1], back ? "✓" : "•", esc(m[2]), back ? "ok" : /cut|lost|unplug|NotReady/i.test(m[2]) ? "bad" : "");
+  } else if ((m = line.match(/^executors running on other nodes after the loss:\s*(.*)$/))) {
+    step(null, "→", `Executors observed after the interruption on ${m[1].split(/\s+/).filter(Boolean).map(chip).join("")}`, "ok");
+  } else if ((m = line.match(/^executors back to (\d+) .* at (\d+) s/))) {
+    step(m[2], "↻", `Back to ${m[1]} executors on the remaining machines`, "ok");
+  } else if ((m = line.match(/^total time:\s*(\d+) s \(loss at (\d+) s\)/))) {
+    step(m[1], "■", `Job finished in ${m[1]} s after an interruption at ${m[2]} s`, "ok");
+  } else if ((m = line.match(/^engine ([\d.]+) s, wall (\d+) s/))) {
+    step(m[2], "■", `Job finished · Spark computing ${Math.round(Number(m[1]))} s · ${m[2]} s in all, including starting the executors`, "ok");
+  } else if ((m = line.match(/^DataNode on (\S+), last heartbeat:\s*(.*)$/))) {
+    step(null, "▤", `HDFS DataNode on ${chip(m[1])}: last heartbeat ${esc(m[2])}`);
+  } else if ((m = line.match(/^tasks done per machine:\s*(.*)$/))) {
+    const p = pairs(m[1]);
+    const total = p.reduce((s, [, v]) => s + v, 0) || 1;
+    $("s-split").hidden = !p.length;
+    $("s-bars").innerHTML = p.map(([k, v]) =>
+      `<div class="c-bar"><b>${esc(k)}</b><div class="track"><i data-w="${(100 * v / total).toFixed(1)}"></i></div><span>${v} tasks · ${Math.round(100 * v / total)}%</span></div>`).join("");
+    requestAnimationFrame(() => document.querySelectorAll("#s-bars i").forEach((i) => { i.style.width = i.dataset.w + "%"; }));
+  } else if ((m = line.match(/^visits_sha256 (on (\d+) machine\(s\)|with a lost worker):\s*([0-9a-f]{64})/))) {
+    story.hashes.push({ label: m[2] ? `This run · ${m[2]} machine${m[2] === "1" ? "" : "s"}` : "This run · fault test", hash: m[3] });
+    drawHashes();
+  } else if ((m = line.match(/^partitions\s+(\d+)\s+engine\s+([\d.]+) s\s+visits_sha256 ([0-9a-f]{64})/))) {
+    story.hashes.push({ label: `Split into ${m[1]} partitions · ${Math.round(Number(m[2]))} s`, hash: m[3] });
+    drawHashes();
+  } else if ((m = line.match(/^(?:visits_sha256 single node|reference\s+visits_sha256):?\s*([0-9a-f]{64})/))) {
+    story.hashes.push({ label: "Reference · one machine, saved earlier", hash: m[1], ref: true });
+    drawHashes();
+  } else if (/^PASS\b/.test(line)) {
+    story.passed = true;
+  } else if (/^FAIL\b/.test(line)) {
+    story.failed = true;
+    step(null, "✗", esc(line.replace(/^FAIL[:\s]*/, "") || "Check failed"), "bad");
+  }
+}
+
+// A matching file cannot override a failed placement check or a nonzero exit.
+function showVerdict(s) {
+  if (s.running || !s.label || s.code == null) return;
+  const ref = story.hashes.find((h) => h.ref);
+  const runs = story.hashes.filter((h) => !h.ref);
+  const mismatch = ref && runs.some((h) => h.hash !== ref.hash);
+  const failed = s.code !== 0 || story.failed || mismatch;
+  if (!failed && !story.passed) return;
+  const v = $("s-verdict");
+  $("c-story").hidden = false;
+  v.hidden = false;
+  v.className = failed ? "c-verdict fail" : "c-verdict";
+  v.textContent = failed ? "✗ FAIL" : "✓ PASS";
+}
 
 // Demo buttons: present only when deploy/k3s/demo.sh panel runs on this machine (127.0.0.1:8051).
 const control = `${location.protocol}//${location.hostname}:8051`;
@@ -164,8 +392,9 @@ async function poll() {
   try {
     const r = await fetch(`${control}/state?since=${shown}`, { cache: "no-store" });
     const s = await r.json();
-    if (s.seq !== seq) { seq = s.seq; shown = 0; $("c-out").innerHTML = ""; return setTimeout(poll, 50); }
+    if (s.seq !== seq) { seq = s.seq; shown = 0; $("c-out").innerHTML = ""; storyReset(s.label); return setTimeout(poll, 50); }
     if (s.lines.length) {
+      for (const line of s.lines) storyLine(line);
       const out = $("c-out");
       const stick = out.scrollTop + out.clientHeight >= out.scrollHeight - 20;
       out.insertAdjacentHTML("beforeend", s.lines.map(paint).join("\n") + "\n");
@@ -175,6 +404,11 @@ async function poll() {
     const secs = s.started ? Math.round((s.running ? Date.now() / 1000 : s.ended) - s.started) : null;
     $("c-runlabel").textContent = s.label ? `${s.label} · ${s.running ? "running" : s.code === 0 ? "done" : `ended (code ${s.code})`}` : "ready";
     $("c-runtime").textContent = secs !== null ? `${secs} s` : "";
+    if (s.label) {
+      $("s-title").textContent = s.label;
+      $("s-kick").textContent = s.running ? `running · ${secs ?? 0} s` : s.code === 0 ? "done" : "ended with an error";
+    }
+    showVerdict(s);
     busy(s.running, s.action);
   } catch {
     $("c-runlabel").textContent = "button server stopped (deploy/k3s/demo.sh panel)";
