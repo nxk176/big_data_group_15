@@ -161,6 +161,24 @@ function laneState(node, running) {
   return { cls: "", wire: "", text: done ? `${done} tasks done` : running ? "no executor here" : "idle", tcls: "", busy: 0, done };
 }
 
+// A longer task may still be computing. Only report what the counters show.
+function trackProgress(node, running, prior, now) {
+  const st = laneState(node, running);
+  if (!running || !st.busy) return st;
+
+  // A completion on another machine must not restart this lane's animation.
+  const workers = node.executors.filter((e) => e.active && !e.pending)
+    .map((e) => e.id).sort().join(",");
+  const same = prior?.workers === workers && prior.done === st.done;
+  const since = same ? prior.since : now;
+  const seconds = Math.floor((now - since) / 1000);
+  if (seconds < 6) return { ...st, workers, since };
+  return {
+    ...st, workers, since, quietSeconds: seconds, cls: "warn", wire: "", busy: 0, tcls: "warn",
+    text: `${st.busy} active · none done in ${seconds}s`,
+  };
+}
+
 function drawFlow(s) {
   const svg = $("c-flowsvg");
   const nodes = s.nodes;
@@ -177,18 +195,37 @@ function drawFlow(s) {
   const runs = story.hashes.filter((h) => !h.ref);
   let resCls = "", res1 = "Result file", res2 = "visits.jsonl";
   let res3 = "", res3cls = "";
-  if (running) { res2 = "Spark job active"; resCls = "busy"; }
-  else if (ref && runs.length) {
+  const now = performance.now();
+  const app = s.spark?.app_id;
+  if (running && (!flow.running || flow.app !== app)) {
+    flow.lanes = [];
+    flow.packets = [];
+  }
+  flow.app = app;
+  const lanes = nodes.map((n, i) => {
+    const y = top + i * laneH + laneH / 2;
+    const prior = flow.lanes.find((l) => l.name === n.name)?.st;
+    const st = trackProgress(n, running, prior, now);
+    return { name: n.name, y, st };
+  });
+  flow.lanes = lanes;
+  flow.running = running;
+
+  if (running) {
+    const active = lanes.filter((l) => l.st.busy || l.st.quietSeconds);
+    const quiet = active.length > 0 && active.every((l) => l.st.quietSeconds);
+    resCls = quiet ? "warn" : "busy";
+    res2 = quiet ? "Tasks still active" : "Spark job active";
+    if (quiet) {
+      const seconds = Math.min(...active.map((l) => l.st.quietSeconds));
+      res3 = `0 done in ${seconds}s`;
+      res3cls = "warn";
+    }
+  } else if (ref && runs.length) {
     const same = runs.every((h) => h.hash === ref);
     resCls = same ? "done" : "down"; res2 = `fingerprint ${runs.at(-1).hash.slice(0, 8)}`;
     res3 = same ? "✓ same as 1 machine" : "✗ differs"; res3cls = same ? "ok" : "bad";
   }
-  const lanes = nodes.map((n, i) => {
-    const y = top + i * laneH + laneH / 2;
-    return { name: n.name, y, st: laneState(n, running), role: n.role, driver: n.driver };
-  });
-  flow.lanes = lanes;
-  flow.running = running;
   const wires = lanes.map((l, i) =>
     `<path id="w-in-${i}" class="wire ${l.st.wire}" d="M260 ${mid} C 310 ${mid}, 300 ${l.y}, 350 ${l.y}"/>` +
     `<path id="w-out-${i}" class="wire ${l.st.wire}" d="M710 ${l.y} C 745 ${l.y}, 730 ${mid}, 760 ${mid}"/>`).join("");
@@ -232,7 +269,7 @@ function animate(now) {
   for (const p of flow.packets) {
     const lane = flow.lanes[p.lane];
     // Let dots finish when tasks go idle. A red wire marks a lost executor or node.
-    if (!lane || p.name !== lane.name || lane.st.wire === "cut" || story.losses.has(p.name)) continue;
+    if (!lane || p.name !== lane.name || lane.st.wire === "cut" || lane.st.quietSeconds || story.losses.has(p.name)) continue;
     p.t += dt / 1.1;
     if (p.t >= 1) {
       if (p.leg === "in") { p.leg = "out"; p.t = 0; } else continue;
@@ -460,7 +497,11 @@ async function start(id) {
     return; // no button server: the page stays a read-only view
   }
   const groups = new Map();
-  for (const a of actions) groups.set(a.group, [...(groups.get(a.group) || []), a]);
+  // Hide the network-disconnection buttons during the presentation. The CLI still supports both tests.
+  for (const a of actions) {
+    if (/^(unplug|cut)-/.test(a.id)) continue;
+    groups.set(a.group, [...(groups.get(a.group) || []), a]);
+  }
   $("c-buttons").innerHTML = [...groups].map(([g, list]) => `<div class="c-group"><span>${esc(g)}</span><div>${list.map((a) =>
     `<button class="c-btn ${g === "Break something" ? "break" : ""}" data-id="${esc(a.id)}" title="${esc(a.hint)} · demo.sh ${esc(a.args.join(" "))}">${esc(a.label)}</button>`).join("")}</div></div>`).join("");
   $("c-buttons").addEventListener("click", (e) => { const b = e.target.closest(".c-btn"); if (b && !b.disabled) start(b.dataset.id); });
