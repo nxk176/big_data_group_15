@@ -67,3 +67,61 @@
 .c-termhead { display: flex; justify-content: space-between; font: 700 12px var(--mono); padding: 6px 10px; background: #1d2731; }
 .c-term pre { margin: 0; padding: 8px 10px; font: 12px/1.45 var(--mono); max-height: 260px; overflow: auto; white-space: pre-wrap; }
 .c-term .pass { color: #7fd49b; font-weight: 700; } .c-term .fail { color: #ff8a7a; font-weight: 700; } .c-term .head { color: #8ecfe0; font-weight: 700; }
+
+/* Story card: the panel log turned into a picture the room can follow. */
+.c-story { background: var(--card); border: 2px solid var(--ink); padding: 18px 20px; margin: 0 0 18px; display: grid; gap: 16px; }
+.c-storyhead { display: flex; flex-wrap: wrap; overflow-wrap: anywhere; justify-content: space-between; align-items: center; gap: 16px; }
+.c-kick { font: 700 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.c-storyhead h2 { font: 700 26px var(--mono); letter-spacing: -.02em; margin: 2px 0 0; }
+.c-verdict { font: 700 26px var(--mono); padding: 8px 18px; color: var(--paper); background: var(--ok); white-space: nowrap; animation: pop .5s; }
+.c-verdict.fail { background: var(--signal); }
+.c-verdict.wait { background: var(--muted); animation: none; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.c-flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.c-flow li { overflow-wrap: anywhere; display: grid; grid-template-columns: 62px 28px 1fr; gap: 10px; align-items: center; font: 16px var(--mono);
+  padding: 8px 10px; border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); animation: slidein .45s; }
+.c-flow li.ok { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 9%, transparent); }
+.c-flow li.bad { border-left-color: var(--signal); background: color-mix(in srgb, var(--signal) 10%, transparent); }
+.c-flow li.warn { border-left-color: var(--dup); background: color-mix(in srgb, var(--dup) 10%, transparent); }
+.c-flow time { font: 700 14px var(--mono); color: var(--muted); }
+.c-flow .ic { font-size: 20px; text-align: center; }
+.c-flow .m { display: inline-block; font: 700 13px var(--mono); padding: 1px 7px; margin: 0 3px; border: 1.5px solid currentColor; }
+@keyframes slidein { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.c-split { display: grid; gap: 10px; }
+.c-story[hidden], .c-story [hidden] { display: none !important; }
+.c-bar { display: grid; grid-template-columns: 190px 1fr 110px; gap: 10px; align-items: center; font: 15px var(--mono); }
+.c-bar b { word-break: break-all; }
+.c-bar .track { height: 26px; background: var(--rule); }
+.c-bar .track i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 1s ease-out; }
+.c-bar span { text-align: right; color: var(--muted); }
+.c-compare { display: grid; gap: 10px; }
+.c-hashrow { display: grid; grid-template-columns: 260px 1fr; gap: 12px; align-items: baseline; padding: 8px 12px; border: 1.5px solid var(--rule); }
+.c-hashrow.ref { border-style: dashed; }
+.c-hashrow > span { font: 13px var(--mono); color: var(--muted); }
+.c-hashrow code { font: 13px var(--mono); color: var(--muted); word-break: break-all; }
+.c-hashrow code b { font: 700 28px var(--mono); color: var(--ink); letter-spacing: .04em; padding: 0 6px; background: color-mix(in srgb, var(--ok) 18%, transparent); }
+.c-hashrow.diff code b { background: color-mix(in srgb, var(--signal) 22%, transparent); }
+.c-same { font: 700 22px var(--mono); color: var(--ok); margin: 0; animation: pop .5s; }
+.c-same.fail { color: var(--signal); }
+.c-hashnote { font-size: 13px; color: var(--muted); margin: 0; }
+@media (max-width: 800px) { .c-bar, .c-hashrow { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .c-flow li, .c-verdict, .c-same { animation: none; } .c-bar .track i { transition: none; } }
+
+/* Live data-flow diagram: packets travel HDFS -> executors -> driver while tasks run. */
+.c-live { min-width: 0; background: var(--card); border: 2px solid var(--rule); padding: 14px 16px 6px; margin: 0 0 18px; display: grid; gap: 6px; }
+.c-flowsvg { width: 100%; height: auto; display: block; font-family: var(--mono); }
+.c-flowsvg .box { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.c-flowsvg .box.busy { stroke: var(--ok); stroke-width: 3; fill: color-mix(in srgb, var(--ok) 10%, var(--paper)); }
+.c-flowsvg .box.down { stroke: var(--signal); stroke-width: 3; stroke-dasharray: 7 5; fill: color-mix(in srgb, var(--signal) 10%, var(--paper)); }
+.c-flowsvg .box.warn { stroke: var(--dup); stroke-width: 3; }
+.c-flowsvg .box.done { stroke: var(--ok); stroke-width: 3; }
+.c-flowsvg .t1 { font-size: 17px; font-weight: 700; fill: var(--ink); }
+.c-flowsvg .t2 { font-size: 13px; fill: var(--muted); }
+.c-flowsvg .t2.ok { fill: var(--ok); font-weight: 700; } .c-flowsvg .t2.bad { fill: var(--signal); font-weight: 700; } .c-flowsvg .t2.warn { fill: var(--dup); font-weight: 700; }
+.c-flowsvg .wire { fill: none; stroke: var(--rule); stroke-width: 3; }
+.c-flowsvg .wire.on { stroke: color-mix(in srgb, var(--accent) 55%, var(--rule)); }
+.c-flowsvg .wire.cut { stroke: var(--signal); stroke-dasharray: 6 6; }
+.c-flowsvg .lbl { font-size: 12px; fill: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.c-flowsvg .pkt-in { fill: var(--accent); }
+.c-flowsvg .pkt-out { fill: var(--ok); }
+.c-flowsvg .x { font-size: 30px; font-weight: 700; fill: var(--signal); }

@@ -44,6 +44,29 @@
     </div>
   </section>
 
+  <section class="c-live" aria-label="Data flow, live">
+    <p class="c-sub">Live Spark activity · Dots illustrate running tasks. They do not count packets or measure network traffic.</p>
+    <svg id="c-flowsvg" class="c-flowsvg" role="img" aria-label="Illustration of live Spark task activity between HDFS and the batch output"></svg>
+  </section>
+
+  <section class="c-story" id="c-story" hidden aria-live="polite" aria-label="What this step showed">
+    <header class="c-storyhead">
+      <div><span class="c-kick" id="s-kick">running</span><h2 id="s-title"></h2></div>
+      <b class="c-verdict" id="s-verdict" hidden></b>
+    </header>
+    <ol class="c-flow" id="s-flow"></ol>
+    <div class="c-split" id="s-split" hidden>
+      <p class="c-sub">Completed tasks per machine · last Spark sample</p>
+      <div id="s-bars"></div>
+    </div>
+    <div class="c-compare" id="s-compare" hidden>
+      <p class="c-sub">Is the result the same? · fingerprint (SHA-256) of the output file <code>visits.jsonl</code></p>
+      <div id="s-hashes"></div>
+      <p class="c-same" id="s-same" hidden></p>
+      <p class="c-hashnote">We compare all 64 digits of each SHA-256 hash. Matching output alone does not prove that every machine completed a task.</p>
+    </div>
+  </section>
+
   <section class="c-machines" id="c-machines" aria-label="Machines"></section>
 
   <div class="c-lower">
