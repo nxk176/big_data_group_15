@@ -4,22 +4,23 @@
 
 The question is **which vessels were in which port area, and from when to when**. **Who needs the answer.** Port operators, shipping analysts and researchers use such visit records to see how long ships stay, how busy each port is by hour, and how vessels move between ports. Commercial port-call data is paid and closed. HarborTrace builds the same kind of record from open data and states how certain each record is. Its source is AIS (Automatic Identification System), through which ships broadcast their position, speed and identity (MMSI, the Maritime Mobile Service Identity) every few seconds to minutes. NOAA publishes the US coastal AIS positions as one file per day.
 
+**Objective.** Build a distributed system that turns open AIS positions into a **trustworthy, queryable table of port visits for all US ports**: which vessel, which port, from when to when, and how certain. The table has an authoritative version for past data (batch) and a provisional version while data arrives (streaming). We judge the result by five criteria, each checked against a recorded run:
+
+| Criterion | Result | Where |
+|---|---|---|
+| Correct and repeatable | same SHA-256 on every rerun and on 1, 2 and 3 machines; 0 unexplained stream–batch differences over 276,691 visits | Lessons 2, 3 |
+| Full scale | January 2024: 221.3 million positions to 589,645 visits in 34 min on one laptop | Lesson 8 |
+| No silent data loss | 106,206,861 rows in 15 days, each kept or set aside with a reason | Lesson 1 |
+| Fault tolerant | job finished after a worker was lost, same SHA-256 | Lesson 11 |
+| Usable | read-only dashboard filtered by port, date, status and vessel, e.g. confirmed arrivals per hour in one port | Lesson 4 |
+
 HarborTrace reconstructs **observed port visits** from these positions and the USACE port-area polygons. A visit is a period during which a vessel's positions show it inside one port area. It carries:
 
 - **Time bounds and uncertainty:** first and last observation inside the port, the possible entry after and exit before, and whether the data cut the visit at the start or end of the input (censoring).
 - **A status:** `reconciled` when presence is confirmed (at least 10 minutes of observations inside), `candidate` when there is too little observed time (flag `insufficient_confirmation`; analysis excludes these by default).
 - **Quality flags and provenance:** the source records it was built from and the rule version.
 
-The rules, from the [visit decision table](../visit_decision_table.md), are:
-
-- presence is confirmed after 10 minutes of observations inside a port;
-- exit is confirmed by an observation outside at least 10 minutes after the first one outside;
-- a gap of more than 30 minutes between two observations breaks continuity.
-
-Two needs shape the design, and each is served by its own path:
-
-- **History.** For any past period, the authoritative and repeatable set of visits. The **batch** path computes it from the complete stored data.
-- **Freshness.** While data arrives, a provisional view that is at most minutes behind. The **streaming** path computes it, and the batch path corrects it later.
+The rules, from the [visit decision table](../visit_decision_table.md): presence is confirmed after 10 minutes of observations inside a port; exit is confirmed by an observation outside at least 10 minutes after the first one outside; a gap of more than 30 minutes between two observations breaks continuity.
 
 Observed presence in a port polygon is not proof of berth occupancy, cargo handling or a commercial port call, which is why the reports and the dashboard use the term "observed visit".
 
