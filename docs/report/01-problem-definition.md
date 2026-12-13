@@ -28,7 +28,7 @@ Observed presence in a port polygon is not proof of berth occupancy, cargo handl
 | Property | In HarborTrace | Consequence |
 |---|---|---|
 | **Volume** | One day is a 227 MB GeoParquet file with 7,293,408 positions. Fifteen days are 106,206,861 source rows. The canonical data for 368 ports is 15.6 GB (31.3 GB with two HDFS replicas). The 14-day replay is 63.4 GB | Data that size has to be stored and processed in partitions: HDFS for storage, Spark for processing |
-| **Velocity** | AIS is a continuous stream. The replay publishes about 69,000 messages/s into Kafka, and the 14-day stream processed 98,683,129 messages in 672 microbatches | A message queue and a stateful stream processor are needed for a fresh view |
+| **Velocity** | The 1 January archive averages 84 positions/s. A Kafka replay published about 69,000 messages/s. A separate 14-day file replay processed 98,683,129 messages in 672 microbatches | Kafka buffers bursts for stateful processing. Live arrival rates were not measured |
 | **Variety** | Point positions (time, coordinates, speed, identity) and polygon geometry (370 port areas, two of them invalid as published) | A spatial join between points and polygons before any time logic |
 | **Veracity** | Duplicate positions (3,036 in 15 days), conflicting positions for one vessel at one instant (530), invalid rows, coverage gaps (no observation at all on 12 January 2024 10:30–11:00 UTC), out-of-order and resent messages in the stream | Validation, quarantine with reasons, stable identities, watermarks, and a correcting batch layer |
 
@@ -36,15 +36,15 @@ A single process cannot keep up with data of this size:
 
 - The per-point polygon test for every port costs 33.9 s for 21,141 points, which is hours per day. The vectorized spatial index takes 0.20 s.
 - Single-process preparation of one day and two ports takes 268 s. The Spark job takes 26.5 s.
-- Visit reconstruction needs every vessel's ordered history. Spark does this in one shuffle by vessel: 98.7 million observations in 730 s on one laptop.
+- Spark groups positions by vessel in one shuffle before reconstructing visits. The full batch took 730 s for 98.7 million observations on one laptop.
 
 ## 1.3 Scope
 
 | Item | Scope |
 |---|---|
-| Source data | NOAA AIS 2024 GeoParquet, January 2024 (days 1–15). USACE Ports layer (ID 0), snapshot pinned by SHA-256 |
+| Source data | NOAA AIS 2024 GeoParquet, January 2024 (days 1–31). USACE Ports layer (ID 0), snapshot pinned by SHA-256 |
 | Ports | **Core:** Los Angeles (4120) and Long Beach (4110), used for every row-for-row and field-for-field check. **Wide:** every usable USACE port, 368 of 370 (2 rejected because repair changes their area by more than 15%), used for scale and analytics |
-| Periods | 1 January (pilot and end-to-end demo) and 2–15 January (14-day core) |
+| Periods | 1 January (pilot), 1–15 January (preparation benchmark), 2–15 January (streaming and analytics), 1–31 January (local batch) |
 | Streaming input | A seeded historical **replay** of the canonical data through Kafka, with retry copies and optional delays. It is not a live AIS receiver |
 | Processing | Spark batch for complete visits, Spark Structured Streaming for provisional visits, and reconciliation of the provisional view by batch |
 | Serving | Immutable MongoDB generations with one active pointer, provisional updates, a read-only dashboard, and Spark analytics (statistics, time series, MLlib KMeans, GraphFrames) |
@@ -56,4 +56,4 @@ A single process cannot keep up with data of this size:
 - **Replay, not live data.** Arrival delays are simulated, so the 10-minute watermark is not yet related to real AIS delays.
 - **Observed presence only.** AIS coverage gaps, wrong or shared MMSIs and the vintage of the port polygons limit what a visit means. Gaps and censoring are reported, not filled. Suspected shared or spoofed MMSIs are detected but not split: on 1 January, 29 MMSIs jumped above 500 knots at least three times, and their visits are 1.0% of that day's visits (lesson 1).
 - **Wide scope checked statistically.** At 368 ports the single-process reference is too slow for a row-for-row comparison. The preparation is checked by accounting and sampling. The engine is checked by restricting the wide data to the two core ports and comparing it with the published two-port result.
-- **Time span.** At most 15 days of one month, so there are no seasonal conclusions.
+- **Time span.** The longest batch covers January 2024. One month cannot establish seasonal patterns.

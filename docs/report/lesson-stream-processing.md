@@ -1,85 +1,45 @@
 # Lesson 3: Provisional visits from late and repeated messages
 
-Topic: Stream Processing.
-
-Evidence: [processing engine guide](../processing_engine.md) (streaming, late arrivals, killed job, fourteen days, delivery guarantees), [k3s deployment](../deploy_k3s.md).
+Topic: Stream Processing. Evidence: [processing engine guide](../processing_engine.md) (streaming, late arrivals, killed job, fourteen days, delivery guarantees).
 
 ## Problem Description
 
-The speed layer of the Lambda architecture publishes **provisional** visits while replay messages arrive, before the batch layer has the complete day. Its input is a historical replay. Messages are out of order across vessels, some are resent copies, and some arrive late. The input comes from Kafka (4 partitions, key `mmsi`) or from half-hour JSONL files.
-
-The stream has four problems to solve:
-
-- **State.** A visit depends on a vessel's ordered history, so each vessel needs state across microbatches. That state must stay bounded: a ship moored for weeks reports thousands of times.
-- **Windowing and lateness.** We must decide when an observation is final enough to feed the visit logic. Waiting longer is more correct and less fresh.
-- **Exactly-once.** A retried microbatch, a resent message or a restarted driver must not change the provisional view twice.
-- **Recovery.** A killed job must resume without losing or repeating updates.
-
-If any of these fail, the dashboard shows wrong or duplicated visits, or the job dies on a long-staying vessel.
+- **Context.** The speed layer publishes provisional visits while replay messages arrive, before the batch layer has the complete day. The input comes from Kafka (4 partitions, key `mmsi`) or from half-hour JSONL files. Messages are out of order across vessels, some are resent copies, and some arrive late.
+- **Challenges.** Each vessel needs state across microbatches, yet a ship moored for weeks reports thousands of times. We must decide when an observation is final, and a retried microbatch or a restarted driver must not apply an update twice.
+- **System impact.** If any of this fails, the dashboard shows wrong or duplicated visits, or the job dies on one long-staying vessel.
 
 ## Approaches Tried
 
 | Approach | Trade-off and result |
 |---|---|
-| Prototype: keep every message per vessel in state, fail above 5,000 messages, write to MongoDB from the job | State grew with history and a busy vessel stopped the job. Direct writes left no idempotent boundary between a retried batch and the database |
-| Event-time windows (`window`, `session_window`) | Considered, not used. A visit needs entry and exit confirmation over a variable span, not one aggregate per window. A session gap cannot express "10 minutes inside confirms entry" |
-| Watermark 5, 10, 30 and 60 min, 2% of messages delayed by 60 min (`engine_experiments.py late`) | 5 min: 3,945 messages dropped, 216 visits wrong until batch corrects them. 10 min: 3,199 and 211. 30 min: 0 and 0, but only 362 of 370 visits visible at the end and a buffer of 10,748. 60 min: 0 and 0, 355 visible, buffer 16,179 |
-| Storing the running `source_digest` as a `hashlib` object | Not possible: the state store cannot serialize it |
-| Building the end-of-run report from a list of all updates | Ran the machine out of memory twice after the 14-day stream had committed its last microbatch (4,619,326 updates) |
+| Keep every message per vessel in state and write to MongoDB from the job | State grew with history, a busy vessel stopped the job, and direct writes left no idempotent boundary |
+| Event-time windows (`window`, `session_window`) for visits | Not used: a visit needs entry and exit confirmation over a variable span, which a session gap cannot express |
+| Watermark 5, 10, 30 and 60 min, 2% of messages delayed by 60 min | 5 min: 3,945 messages dropped, 216 visits wrong until batch corrects them. 10 min: 3,199 and 211. 30 and 60 min: nothing dropped, but only 362 and 355 of 370 visits visible at the end, with larger buffers |
 
 ## Final Solution
 
-**State management.** The query uses `applyInPandasWithState` grouped by `mmsi`, with `GroupStateTimeout.EventTimeTimeout`, output mode `append` and a watermark of 10 minutes. Each vessel's state holds two parts:
+**State management.** The query uses `applyInPandasWithState` grouped by `mmsi`, with an event-time timeout, output mode `append` and a 10-minute watermark. Each vessel keeps a buffer of observations newer than the watermark, whose order may still change, and constant-size visit machines fed only with released observations. A buffer above 5,000 observations releases its oldest ones early. Timers release a waiting vessel and remove its state 30 minutes after its last observation. In a synthetic test, one vessel reporting 20,000 times in one port used less than 8 KB of state.
 
-- a **buffer** of observations newer than the watermark, whose order may still change;
-- **constant-size visit machines**, kept only for ports where the vessel has an open visit (`VesselTracker`) and fed only with observations the watermark has passed, in batch order.
+**Windowing and lateness.** The watermark is the latest event time seen minus the allowed delay. An observation becomes final once the watermark passes it. One that arrives after its vessel has been released past it is dropped and counted as `late`, and the batch layer later replaces those visits. A short watermark therefore costs correctness only until batch arrives, while a long one costs freshness and memory.
 
-Released observations are discarded. If a buffer exceeds 5,000 observations, its oldest observations are released early and counted as `forced`. A timer wakes the vessel when its oldest buffered observation becomes releasable. A second timer removes its state when the watermark passes the vessel's last observation by more than 30 minutes. The digest is a resumable SHA-256 whose intermediate state is stored as bytes. It is checked against `hashlib`. A synthetic vessel reporting 20,000 times inside one port keeps under 8 KB of state.
+**Exactly-once scope.** The guarantee is *effectively once for the provisional view*, built from four stages. The checkpoint records the Kafka offsets of a microbatch before it runs. The state is versioned per batch, and duplicates and late messages do not change it. The `foreachBatch` file sink is at-least-once. Serving applies each `(cohort_id, seq)` once and ignores a repeat.
 
-**Windowing and lateness.** There is no fixed time window: each vessel's state is kept until the watermark (the latest event time seen, minus the allowed delay) passes it. An observation becomes final once the watermark passes it. One that arrives after its vessel has been released past it is dropped and counted as `late`. The batch layer reads the full retained input and replaces those visits, which is the Lambda reconciliation. The default, 10 minutes, equals the entry and exit confirmation time. With a 10-minute watermark, the 20-minute-delayed messages in the late test were never dropped, because a vessel is released one microbatch behind the watermark.
+**Recovery.** We sent SIGKILL to the driver, the JVM and the Python workers after 20 of 49 microbatches, then restarted the same command. It finished with 6,274 updates, identical to an uninterrupted run apart from `emitted_at`, and no `(cohort_id, seq)` was repeated.
 
-**Exactly-once scope.** The guarantee is *effectively once for the provisional view*. It is built from four stages:
+| Run | Microbatches | Accepted / duplicates | Updates | Against batch |
+|---|---:|---|---:|---|
+| 1 Jan, 2 ports, Kafka on k3s (no seeded retries) | 13 | 235,713 / 0 | 1,664 | 238 identical, 132 explained, 0 unexplained; second import applied 0 |
+| 1 Jan, 368 ports, files | 49 | 7,293,107 / 0 | 323,353 | 12,477 identical, 0 unexplained |
+| 2–15 Jan, 368 ports, files | 672 | 98,683,129 / 0 | 4,619,326 | 222,628 identical, the rest in named classes, **0 unexplained** |
 
-- **Source.** The checkpoint records the Kafka offsets of each microbatch before it runs.
-- **State.** The state is versioned per batch. A message already in the buffer counts as a duplicate, and one at or before the processed frontier counts as late. Neither changes the state.
-- **Sink.** `foreachBatch` output is at-least-once: a retried batch rewrites the same updates.
-- **Serving.** Serving applies each `(cohort_id, seq)` once. It ignores a repeat with the same content and rejects an older `seq`.
+A difference is *explained* only when it fits a class with its own rule, such as "the batch has later observations, and only the fields those observations change differ". On 11 December this rule was tightened and every stream output still on disk was compared again: four runs, 21,597 batch visits, still 0 unexplained. The 14-day output had been deleted (63 GB), so its row keeps the earlier rule. A zero means every difference has a named cause in the input. It does not check visits against real vessel movements.
 
-The full table is in the [processing engine guide](../processing_engine.md#delivery-guarantees-exactly-once-scope).
-
-**Recovery.** We sent SIGKILL to the driver, the JVM and the Python workers after 20 of the 49 microbatches, then restarted the same command. It finished with 49 microbatches and 6,274 updates. These were identical to an uninterrupted run apart from `emitted_at`, and no `(cohort_id, seq)` was repeated. A second, unplanned test came from the all-port day: the job was stopped for memory after 3 microbatches and resumed with every message accepted exactly once. The end-of-run report now streams one microbatch directory at a time (`streaming.iter_updates`). The 14-day comparison then ran at 3.4 GB peak memory, in 6 minutes.
-
-| Run | Microbatches | Accepted / duplicates / late | Updates | Against batch |
-|----------------|---------------:|---------------|-----------:|-----------------------------------------|
-| 1 Jan, 2 ports, files | 49 | 235,713 / 500 / 0 | 6,274 | 370 same `visit_id`s; 235 identical, 135 explained, 0 unexplained |
-| 1 Jan, 2 ports, Kafka | 49 | 235,713 / 500 / 0 | – | same 370 `visit_id`s |
-| 1 Jan, 2 ports, Kafka on k3s | 13 | 235,713 / 0 / 0 | 1,664 | 238 identical, 132 explained, 0 unexplained; second import: 0 applied, 13 reused |
-| 1 Jan, 368 ports, files | 49 | 7,293,107 / 0 / 0 | 323,353 | 12,477 identical, 0 unexplained |
-| 2–15 Jan, 368 ports, files | 672 | 98,683,129 / 0 / 0 | 4,619,326 | 222,628 identical; 47,384 end flag, 6,506 later data, 110 start later, 63 exit pending; **0 unexplained** (earlier rule, see below) |
-
-**When a difference counts as explained.** Each class has its own rule, and anything else is `UNEXPLAINED`:
-
-- *end flag or gap*: only `quality_flags` and `maximum_gap_seconds` differ, on a visit the batch also left open at the end of the input;
-- *later data*: the batch has inside observations after the final watermark, only fields that later observations change differ (end bounds, counts, span, status, flags, source digest), and the stream holds fewer observations. Entry fields, vessel, port and rule must be equal;
-- *exit pending*: same last inside observation, and only the exit bounds and flags differ;
-- *start later*: the batch visit starts after the final watermark, so the stream could not have it.
-
-Until 11 December the *later data* class accepted any field difference once the batch had observations after the watermark. A visit with a wrong entry and a late end would have been counted as explained. The rule was tightened and unit tests were added for each class. The comparison was then rerun on every stream output still on disk (`scripts/stream_recompare.py`): the 1 January two-port runs from files, from Kafka on k3s and from the 3 December check, and the 1 January all-port run. All four still have 0 unexplained visits (21,597 batch visits in total). The 14-day stream output was deleted after its run (63 GB), so its row keeps the classification of the earlier rule. A zero shows that every difference fits a named class with a cause in the input. It is not a check of the visits against real vessel movements, and that review was not done (Lesson 9).
-
-**Output modes and event-time windows.** The visit query uses `append`, because a provisional update is a new version of a cohort, never a change to an emitted row. To compare the three output modes, `scripts/stream_output_modes.py` runs a second query on the same 1 January replay (48 half-hour files, one file per microbatch). It counts observations and distinct vessels per port in one-hour event-time windows, with the 10-minute watermark. Each mode wrote through `foreachBatch`, and its final table was compared with a static batch aggregation of the same files (48 port-hours):
-
-| Output mode | Microbatches | Rows emitted | Final table against batch | Behaviour |
-|---|---:|---:|---|---|
-| `append` | 49 | 46 | 46 of 48 equal; the last hour of both ports not emitted | A window is emitted once, after the watermark passes its end. The last windows wait for data that never comes |
-| `update` | 49 | 96 | 48 of 48 equal | Each window is emitted every time its counts change: here twice, once per half-hour file |
-| `complete` | 48 | 1,200 | 48 of 48 equal | The whole table is emitted in every microbatch, so output grows with the table and state is never dropped |
-
-`append` gives final rows only, which a downstream table can insert without updates. `update` gives the freshest counts but needs an upsert sink. `complete` suits a small dashboard table and does not scale with the number of windows ([results](../evidence/output-modes-2024-01-01/results.json)).
+**Output modes.** A second query counts vessels per port in one-hour event-time windows on the same day. `append` emitted 46 rows, all correct, but not the last hour, which never closed. `update` emitted 96 rows and `complete` 1,200, and both ended equal to a batch aggregation (48 of 48). The visit query uses `append`, because a provisional update is a new version, never a change to an emitted row.
 
 ## Key Takeaways
 
-- **Bounded state.** A watermark limits *when* data is final, not *how much* state a key holds. Release observations into constant-size state and add timers and a buffer cap, or one long-staying key decides the memory.
-- **Lateness is a trade-off.** Losing under 2% of messages damaged more than half of the visits, because long visits contain many observations. A longer watermark costs freshness and buffer, not correctness. The batch layer is what makes a short watermark acceptable.
-- **Exactly-once comes from the stages together.** Spark gives replayable sources and versioned state. The sink is at-least-once, so the consumer must be idempotent on a stable key.
-- **Test recovery.** Kill the job for real and compare the output field by field. Also make every step after the stream as bounded as the stream itself: the report, not the query, was what failed at 14 days.
-- **Limits.** Lesson 5 reports message counts per Kafka partition. We did not measure how that imbalance affected streaming latency or throughput. We tested late arrivals and driver crashes using files. Executor loss during streaming and live arrival rates remain untested, so the 10-minute watermark delay still needs validation against real arrivals.
+- **State management.** A watermark limits *when* data is final, not *how much* state a key holds. Release observations into constant-size state and add timers and a buffer cap.
+- **Windowing and lateness.** Losing under 2% of messages damaged more than half of the visits, because long visits contain many observations. The batch layer is what makes a short watermark acceptable.
+- **Exactly-once.** It comes from the stages together. Spark gives replayable sources and versioned state; the sink is at-least-once, so the consumer must be idempotent on a stable key.
+- **Recovery.** Kill the job for real and compare the output field by field. The report after the stream, not the query, failed at 14 days (Lesson 7).
+- **Limits.** Lesson 5 reports message counts per Kafka partition, but we did not measure how that imbalance affects streaming. The late and kill tests used files, executor loss during streaming was not tested, and replays ran at full speed, so the 10-minute watermark is not yet related to real arrival delays.

@@ -66,3 +66,29 @@ This strategy has clear limits. The main machine runs the k3s server, the NameNo
 | Storage and queue | `hdfs-smoke.sh`, `hdfs fsck -files -blocks -locations`, Kafka diagnostic consumer | Live DataNodes, replicas per block, under-replicated blocks; sent against received messages by offset | PASS or FAIL with counts |
 | Kubernetes | `kubectl get pods`, `kubectl logs`, readiness probes | Pod state and restarts | Kubernetes restarts failed pods |
 | Spark | Spark UI (`--spark-ui`, port 4040) | Stages, tasks, shuffle, executor memory, live only | – |
+| Cluster | dashboard page `/cluster` | Nodes, executors, tasks and DataNodes per machine, once a second | Live view during the demo |
+
+## 3.5 Advanced analytics
+
+The analytics runner (`scripts/analytics_run.py`) reads the 14-day all-port batch: 276,691 visits from 98,683,129 observations of 17,482 vessels. It ran in 108.6 s with `local[2]` and a 1 GB driver heap ([analytics run](../evidence/analytics-2024-01-02_15.json)). Only KMeans requires at least 20 complete reconciled visits per port.
+
+**MLlib KMeans on port profiles.** 133 ports passed the gate. Each port has seven standardized features, such as median stay, the share of censored visits and visits per vessel. We tried k from 2 to 4 with three seeds each and chose by mean silhouette. k = 4 scored 0.506, against 0.477 for k = 2 and k = 3, and seed agreement was 0.86–0.92, so the margin is small.
+
+| Cluster (k = 4) | Ports | Median stay | Censored share |
+|---|---:|---:|---:|
+| Short stays | 55 | 48 min | 0.33 |
+| Medium stays | 20 | 85 min | 0.58 |
+| Gappy, often censored | 35 | 115 min | 0.87 |
+| Long stays | 23 | 415 min | 0.74 |
+
+**GraphFrames on port transitions.** Edges link consecutive visits of a vessel, including candidates. We found 247 ports, 1,570 directed port pairs and 259,209 consecutive visit pairs. 76% of the pairs return to the same port. There are 26 strongly connected components, the largest with 220 ports, and unweighted PageRank ranks port 2417 highest. The edge and component counts were checked independently in Python. The graph counts adjacency in time, not routes.
+
+**Joins.** Visits were joined with the port and vessel tables (247 ports, 17,482 vessels), with adaptive execution and automatic broadcast turned off so that each plan is the one requested. All three plans gave the same 276,691 rows and the same hash over every column, over 6 timed rounds.
+
+| Plan | Joins in the physical plan | Median |
+|---|---|---:|
+| Sort-merge both | 2 sort-merge | 0.73 s |
+| Broadcast ports | 1 broadcast hash + 1 sort-merge | 0.32 s |
+| Broadcast both | 2 broadcast hash | 0.21 s |
+
+**Other techniques.** The same runner uses window functions (`lag`, `lead`, `row_number`, a rolling average, `dense_rank`), pivot and `unpivot` checked to preserve totals, a Python UDF that buckets visit durations, and JVM custom aggregates for the censored share and the median absolute deviation. Statistics include quantiles, skewness and correlation. We flag days with |z| ≥ 2 against the preceding seven days. Between a port’s first and last arrivals, days without arrivals count as zero. A coverage gap can therefore look like a drop in traffic.

@@ -18,7 +18,7 @@ flowchart LR
     P[Spark preparation<br/>validate, assign port,<br/>deduplicate, quarantine]
     R[Replay generator<br/>replay_id, retry copies]
   end
-  H[(HDFS<br/>canonical Parquet day=...<br/>replication 2)]
+  H[(HDFS<br/>canonical Parquet day=...<br/>replication 3)]
   K[(Kafka topic<br/>4 partitions, key mmsi)]
   subgraph Engine["Processing engine"]
     B[Spark batch<br/>repartition by mmsi,<br/>sort, visit state machine]
@@ -95,7 +95,7 @@ sequenceDiagram
   participant Imp as Importer
   participant Mongo as MongoDB
   participant Dash as Dashboard
-  Prep->>HDFS: canonical day=... (replication 2), manifest
+  Prep->>HDFS: canonical day=... (replication 3), manifest
   HDFS->>Kafka: replay messages (key mmsi, acks=all)
   loop every microbatch
     Kafka->>Stream: offsets n..m (checkpointed first)
