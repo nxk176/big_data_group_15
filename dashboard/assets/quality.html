@@ -14,7 +14,7 @@
   <header class="q-top">
     <a class="q-brand" href="/"><img src="/assets/beacon.svg" alt="" width="24" height="24">HarborTrace</a>
     <nav aria-label="Dashboard views">
-      <a href="/#pipeline">Pipeline</a><a href="/#map">Harbor map</a><a href="/#ports">Port atlas</a>
+      <a href="/#map">Harbor map</a>
       <a href="/results">Visit records</a><a href="/quality" aria-current="page">Data quality lab</a><a href="/cluster">Cluster</a>
     </nav>
   </header>
@@ -23,13 +23,10 @@
     <div>
       <p class="q-kicker">Dirty data, one case at a time</p>
       <h1>What happens to a bad AIS message?</h1>
-      <p class="q-lede">Each scenario is a few raw rows around a small fictional port. The server runs them through the
-        <strong>same functions as the pipeline</strong> — validation, region check, port assignment, duplicate and
-        conflict rules, the visit state machine — and shows the fate of every row.</p>
+      <p class="q-lede">Pick a case: which rows are kept or rejected, and which visit comes out.</p>
     </div>
     <div class="q-score" aria-live="polite">
       <strong id="q-pass">–</strong><span>scenarios meet their expected outcome</span>
-      <small>Same cases run as unit tests: <code>tests/unit/test_scenarios.py</code></small>
     </div>
   </section>
 
@@ -55,16 +52,15 @@
         </figure>
 
         <section class="q-panel q-decide">
-          <h3>Options we considered</h3>
-          <ul id="q-options"></ul>
-          <h3>What the pipeline does</h3>
+          <ul id="q-options" hidden></ul>
+          <h3>What happens</h3>
           <p id="q-decision" class="q-decision"></p>
           <p id="q-why" class="q-why"></p>
         </section>
       </div>
 
       <section class="q-panel">
-        <h3>Every row accounted for</h3>
+        <h3>Every row</h3>
         <p id="q-equation" class="q-equation"></p>
         <div class="q-tablewrap">
           <table class="q-rows">

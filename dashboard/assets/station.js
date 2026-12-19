@@ -194,8 +194,8 @@ const panels = {
   ports: document.querySelector("#hs-ports")
 };
 const routes = new Map([
-  ["#pipeline", "pipeline"], ["#map", "map"], ["#ports", "ports"],
-  ["#hai-do", "map"], ["#cang", "ports"]
+  ["#pipeline", "map"], ["#map", "map"], ["#ports", "map"],
+  ["#hai-do", "map"], ["#cang", "map"]
 ]);
 let chart, replay, activePanel;
 let atlasReady = false;
@@ -204,7 +204,7 @@ mountPortQuery(panels.pipeline.querySelector("#spark-query"), data.atlas.ports);
 mountRule(panels.map);
 
 function changeView() {
-  const name = routes.get(location.hash) || "pipeline";
+  const name = routes.get(location.hash) || "map";
   const panel = panels[name];
   const moveFocus = activePanel && activePanel !== panel && activePanel.contains(document.activeElement);
   Object.values(panels).forEach((node) => { node.hidden = node !== panel; });

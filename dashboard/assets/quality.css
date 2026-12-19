@@ -127,3 +127,6 @@ figcaption { font: 700 12px var(--mono); text-transform: uppercase; letter-spaci
   .q-casehead { padding-right: 0; }
   .q-badge { position: static; display: inline-block; margin-top: 8px; }
 }
+
+/* Short version for the talk: time, fate and reason only. */
+.q-rows th:nth-child(2), .q-rows td:nth-child(2), .q-rows th:nth-child(4), .q-rows td:nth-child(4), .q-rows th:nth-child(5), .q-rows td:nth-child(5) { display: none; }
